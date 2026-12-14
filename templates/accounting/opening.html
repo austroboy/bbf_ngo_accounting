@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Opening balances{% endblock %}{% block crumb %}Opening balances{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Opening balances</h1><p>Enter closing balances from your last audited balance sheet (or Tally). The difference goes automatically to the Accumulated (General) Fund.</p></div>
+<div class="tools"><a class="btn" href="{% url 'accounts' %}"><i class="bi bi-arrow-left"></i>Back</a></div></div>
+{% if existing %}<div class="note info mb2"><i class="bi bi-info-circle"></i><div>Current opening voucher: <a href="{% url 'voucher_detail' existing.pk %}">{{ existing.number }}</a> dated {{ existing.date|date:"d M Y" }}. Saving again replaces it (the old one is voided and kept on record).</div></div>{% endif %}
+<form method="post" class="card">{% csrf_token %}
+  <div class="field" style="max-width:260px"><label>Opening date</label><input type="date" name="date" class="inp" required value="{% if existing %}{{ existing.date|date:'Y-m-d' }}{% else %}{{ current_fy.start|date:'Y-m-d' }}{% endif %}"></div>
+  <table class="tbl compact mt2"><thead><tr><th>Account</th><th>Type</th><th class="n" style="width:220px">Balance (৳)</th></tr></thead><tbody>
+  {% for a,val in rows %}{% ifchanged a.parent %}<tr class="grp"><td colspan="3">{{ a.parent.name }}</td></tr>{% endifchanged %}
+  <tr><td class="ind">{{ a.code }} — {{ a.name }}</td><td class="small muted">{{ a.get_type_display }}{% if a.code == '1290' %} (enter as negative){% endif %}</td><td><input name="a_{{ a.pk }}" class="inp n ob" value="{{ val }}" placeholder="0.00"></td></tr>{% endfor %}
+  </tbody><tfoot><tr class="total"><td colspan="2">Assets − Liabilities = Accumulated fund</td><td class="n" id="obt">0.00</td></tr></tfoot></table>
+  <div class="form-actions"><button class="btn primary lg"><i class="bi bi-check2"></i>Save opening balances</button></div>
+</form>
+{% endblock %}
+{% block scripts %}<script>
+const types={ {% for a,v in rows %}"a_{{ a.pk }}":"{{ a.type }}",{% endfor %} };
+function t(){let s=0;document.querySelectorAll('.ob').forEach(i=>{const v=parseFloat((i.value||'0').replace(/,/g,''))||0;s+=types[i.name]==='ASSET'?v:-v});document.getElementById('obt').textContent=fmtBDT(s)}
+document.addEventListener('input',t);t();</script>{% endblock %}

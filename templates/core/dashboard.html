@@ -1,0 +1,135 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Dashboard{% endblock %}
+{% block crumb %}Welcome back, {{ request.user.first_name|default:request.user.username }}{% endblock %}
+{% block content %}
+<div class="ph">
+  <div><h1>Financial overview</h1><p>Financial year {{ fy.label }} · {{ fy.start|date:"d M Y" }} – {{ fy.end|date:"d M Y" }}</p></div>
+  <div class="tools">
+    <form method="get"><select name="fy" class="inp" onchange="this.form.submit()" style="width:auto">
+      {% for f in fys %}<option value="{{ f.start.year }}" {% if f.start == fy.start %}selected{% endif %}>FY {{ f.label }}</option>{% endfor %}</select></form>
+    {% if can.reports %}<a class="btn" href="{% url 'reports' %}"><i class="bi bi-collection"></i>Reports</a>{% endif %}
+  </div>
+</div>
+
+{% if pending_count %}<a href="{% url 'approvals' %}" class="note mb2" style="display:flex"><i class="bi bi-hourglass-split"></i><div><b>{{ pending_count }} voucher{{ pending_count|pluralize }} waiting for your approval.</b> They are not in the reports until approved.</div></a>{% endif %}
+
+<div class="grid g-64">
+  <div class="card hero">
+    <div class="lbl">Net surplus / (deficit) this year</div>
+    <h2>৳ {{ surplus|bdt0 }}</h2>
+    <div style="opacity:.85;font-size:13px">Income ৳{{ income|short_bdt }} − Expenditure ৳{{ expense|short_bdt }}</div>
+    <div class="mini">
+      <div>Cash &amp; bank<b>৳ {{ cash_bank|bdt0 }}</b></div>
+      <div>Restricted funds<b>৳ {{ restricted_total|bdt0 }}</b></div>
+      <div>Unrestricted fund<b>৳ {{ unrestricted|bdt0 }}</b></div>
+      <div>Vouchers posted<b>{{ voucher_count }}</b></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h3>Programme efficiency</h3><span class="sub">share of spending on programmes &amp; people served</span></div>
+    <div class="flex" style="gap:20px">
+      <div style="position:relative;width:150px;height:150px;flex:none"><canvas id="gauge"></canvas>
+        <div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center"><div><b style="font-size:26px">{{ program_ratio }}%</b><div class="tiny muted">programme</div></div></div></div>
+      <div class="grow small">
+        <p class="muted mt0">Donors usually look for <b>65%+</b> of expenditure going directly to programmes.</p>
+        <div class="stat-line"><span><i class="bi bi-kanban" style="color:var(--clay)"></i> Active projects</span><b>{{ active_projects }}</b></div>
+        <div class="stat-line"><span><i class="bi bi-heart" style="color:var(--rose)"></i> Donors</span><b>{{ donor_count }}</b></div>
+        <div class="stat-line"><span><i class="bi bi-people" style="color:var(--sage)"></i> Staff</span><b>{{ employees }}</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid g4 mt2">
+  <div class="card kpi t-sage"><div class="ic"><i class="bi bi-arrow-down-left"></i></div><div class="lbl">Total income</div><div class="val"><small>৳</small>{{ income|bdt0 }}</div>
+    <div class="foot">{% if income_chg != None %}<span class="trend {% if income_chg >= 0 %}up{% else %}down{% endif %}">{% if income_chg >= 0 %}▲{% else %}▼{% endif %} {{ income_chg|absval }}%</span> vs same period last year{% else %}this financial year{% endif %}</div></div>
+  <div class="card kpi t-clay"><div class="ic"><i class="bi bi-arrow-up-right"></i></div><div class="lbl">Total expenditure</div><div class="val"><small>৳</small>{{ expense|bdt0 }}</div>
+    <div class="foot">{% if expense_chg != None %}<span class="trend {% if expense_chg <= 0 %}up{% else %}down{% endif %}">{% if expense_chg >= 0 %}▲{% else %}▼{% endif %} {{ expense_chg|absval }}%</span> vs same period last year{% else %}this financial year{% endif %}</div></div>
+  <div class="card kpi t-sky"><div class="ic"><i class="bi bi-bank"></i></div><div class="lbl">Cash &amp; bank balance</div><div class="val"><small>৳</small>{{ cash_bank|bdt0 }}</div>
+    <div class="foot">{{ accounts|length }} cash / bank accounts</div></div>
+  <div class="card kpi t-gold"><div class="ic"><i class="bi bi-people"></i></div><div class="lbl">Personnel cost</div><div class="val"><small>৳</small>{{ payroll_cost|bdt0 }}</div>
+    <div class="foot">{{ payroll_cost|pct:expense }}% of total expenditure</div></div>
+</div>
+
+<div class="grid g-73 mt2">
+  <div class="card">
+    <div class="card-h"><h3>Income vs expenditure</h3><span class="sub">monthly, FY {{ fy.label }}</span>
+      <div class="tools legend"><span><i class="dot" style="background:#5E8C6A"></i>Income</span><span><i class="dot" style="background:#C2683F"></i>Expenditure</span><span><i class="dot" style="background:#4F7CA3"></i>Cash &amp; bank</span></div></div>
+    <div class="chart-box lg"><canvas id="ie"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h3>Fund balances</h3><span class="sub">restricted vs unrestricted</span></div>
+    <div class="chart-box sm"><canvas id="funds"></canvas></div>
+    <div class="mt2">{% for n,v in chart.funds %}<div class="stat-line"><span>{{ n }}</span><b>৳ {{ v|bdt0 }}</b></div>{% endfor %}</div>
+  </div>
+</div>
+
+<div class="grid g3 mt2">
+  <div class="card"><div class="card-h"><h3>Where the money goes</h3></div><div class="chart-box"><canvas id="groups"></canvas></div></div>
+  <div class="card"><div class="card-h"><h3>Funding by donor</h3></div><div class="chart-box"><canvas id="donors"></canvas></div></div>
+  <div class="card"><div class="card-h"><h3>Top expense heads</h3></div><div class="chart-box"><canvas id="heads"></canvas></div></div>
+</div>
+
+<div class="grid g-64 mt2">
+  <div class="card">
+    <div class="card-h"><h3>Project budget utilisation</h3><span class="sub">life-to-date spending vs total budget</span><div class="tools"><a class="btn sm" href="{% url 'rpt_projects' %}">Details</a></div></div>
+    {% for x in projects %}
+    <div class="list-row" style="display:block">
+      <div class="flex between"><div class="flex"><span class="dot" style="background:{{ x.p.color }}"></span><b>{{ x.p.code }}</b><span class="small muted">{{ x.p.name|truncatechars:48 }}</span></div>
+        <div class="small"><b>{{ x.pct }}%</b> <span class="muted">of ৳{{ x.budget|short_bdt }}</span></div></div>
+      <div class="bar mt1 {% if x.pct > 100 %}over{% elif x.pct > 85 %}{% else %}sage{% endif %}"><span style="width:{% if x.pct > 100 %}100{% else %}{{ x.pct|stringformat:'.1f' }}{% endif %}%;{% if x.pct <= 85 %}background:{{ x.p.color }}{% endif %}"></span></div>
+      <div class="flex between tiny muted mt1"><span>Received ৳{{ x.received|bdt0 }} · Spent ৳{{ x.spent|bdt0 }}</span><span>Unspent fund <b class="{% if x.balance < 0 %}neg{% else %}pos{% endif %}">৳{{ x.balance|bdt0 }}</b></span></div>
+    </div>{% empty %}<div class="empty"><i class="bi bi-kanban"></i>No projects yet.</div>{% endfor %}
+  </div>
+  <div class="card">
+    <div class="card-h"><h3>Cash &amp; bank accounts</h3><div class="tools"><a class="btn sm" href="{% url 'transfer_new' %}"><i class="bi bi-arrow-left-right"></i>Transfer</a></div></div>
+    {% for a,b in accounts %}
+    <a class="list-row row-link" href="{% url 'rpt_ledger_acc' a.pk %}" style="color:inherit">
+      <span class="tile ic" style="width:38px;height:38px;padding:0;border:0;background:{% if a.is_cash %}var(--gold-l);color:var(--gold){% else %}var(--sky-l);color:var(--sky){% endif %}"><i class="bi {% if a.is_cash %}bi-wallet2{% else %}bi-bank2{% endif %}"></i></span>
+      <div class="grow"><b class="small">{{ a.name }}</b><div class="tiny muted">{{ a.code }}{% if a.bank_account_no %} · {{ a.bank_account_no }}{% endif %}</div></div>
+      <b class="{% if b < 0 %}neg{% endif %}">৳ {{ b|bdt0 }}</b>
+    </a>{% endfor %}
+    <div class="stat-line" style="border-top:2px solid var(--line);margin-top:6px;padding-top:12px"><b>Total</b><b>৳ {{ cash_bank|bdt0 }}</b></div>
+  </div>
+</div>
+
+<div class="card flush mt2">
+  <div class="card-h" style="padding:18px 20px 0"><h3>Recent vouchers</h3><div class="tools"><a class="btn sm" href="{% url 'voucher_list' %}">View all</a></div></div>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>Date</th><th>Voucher</th><th>Particulars</th><th>Project</th><th>By</th><th>Status</th><th class="n">Amount (৳)</th></tr></thead>
+    <tbody>{% for v in recent %}<tr onclick="location.href='{% url 'voucher_detail' v.pk %}'" style="cursor:pointer">
+      <td class="nowrap">{{ v.date|date:"d M Y" }}</td><td><span class="vt">{{ v.number }}</span></td>
+      <td>{{ v.narration|truncatechars:60|default:v.get_type_display }}<div class="tiny muted">{{ v.party }}</div></td>
+      <td>{% if v.project %}<span class="tag">{{ v.project.code }}</span>{% endif %}</td>
+      <td class="small">{{ v.created_by.username }}</td>
+      <td><span class="badge {{ v.status_class }}">{{ v.get_status_display }}</span></td>
+      <td class="n"><b>{{ v.total|bdt }}</b></td></tr>{% endfor %}</tbody></table></div>
+</div>
+{{ chart|json_script:"chart-data" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script>
+chartDefaults();
+const D=JSON.parse(document.getElementById('chart-data').textContent);
+const P=PALETTE;
+const money=v=>'৳'+shortBDT(v);
+new Chart(document.getElementById('ie'),{data:{labels:D.months,datasets:[
+  {type:'bar',label:'Income',data:D.income,backgroundColor:'#5E8C6A',borderRadius:6,maxBarThickness:22,order:2},
+  {type:'bar',label:'Expenditure',data:D.expense,backgroundColor:'#C2683F',borderRadius:6,maxBarThickness:22,order:2},
+  {type:'line',label:'Cash & bank',data:D.cash,borderColor:'#4F7CA3',backgroundColor:'rgba(79,124,163,.08)',fill:true,tension:.35,pointRadius:3,pointBackgroundColor:'#4F7CA3',yAxisID:'y1',order:1,spanGaps:true}]},
+  options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false}},
+    scales:{y:{ticks:{callback:money}},y1:{position:'right',grid:{display:false},ticks:{callback:money}},x:{grid:{display:false}}}}});
+const pr={{ program_ratio }};
+new Chart(document.getElementById('gauge'),{type:'doughnut',data:{datasets:[{data:[pr,100-pr],backgroundColor:['#5E8C6A','#F0E6DB'],borderWidth:0}]},
+  options:{cutout:'78%',plugins:{tooltip:{enabled:false},legend:{display:false}},rotation:-90,circumference:360}});
+new Chart(document.getElementById('funds'),{type:'doughnut',data:{labels:D.funds.map(x=>x[0]),datasets:[{data:D.funds.map(x=>Math.max(x[1],0)),backgroundColor:['#C98E22',...P],borderWidth:3,borderColor:'#FFFDFA'}]},
+  options:{maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'right'},tooltip:{callbacks:{label:c=>' '+c.label+': ৳ '+fmtBDT(c.parsed,0)}}}}});
+new Chart(document.getElementById('groups'),{type:'doughnut',data:{labels:D.exp_groups.map(x=>x[0]),datasets:[{data:D.exp_groups.map(x=>x[1]),backgroundColor:['#5E8C6A','#C98E22','#C2683F','#4F7CA3','#B05A6F'],borderWidth:3,borderColor:'#FFFDFA'}]},
+  options:{maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>' '+c.label+': ৳ '+fmtBDT(c.parsed,0)}}}}});
+new Chart(document.getElementById('donors'),{type:'bar',data:{labels:D.donors.map(x=>x[0].length>22?x[0].slice(0,21)+'…':x[0]),datasets:[{data:D.donors.map(x=>x[1]),backgroundColor:P,borderRadius:6,maxBarThickness:20}]},
+  options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{callback:money}},y:{grid:{display:false}}}}});
+new Chart(document.getElementById('heads'),{type:'bar',data:{labels:D.top_heads.map(x=>x[0].length>22?x[0].slice(0,21)+'…':x[0]),datasets:[{data:D.top_heads.map(x=>x[1]),backgroundColor:'#D9A07E',hoverBackgroundColor:'#C2683F',borderRadius:6,maxBarThickness:20}]},
+  options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{callback:money}},y:{grid:{display:false}}}}});
+</script>
+{% endblock %}

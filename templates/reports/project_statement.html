@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Project statement{% endblock %}{% block crumb %}Project-wise fund statement{% endblock %}
+{% block content %}
+{% include "partials/report_filters.html" with show_project=1 %}
+<div class="report">{% include "partials/report_head.html" %}
+<table class="tbl compact"><thead><tr><th>Project</th><th>Donor</th><th class="n">Budget</th><th class="n">Opening fund</th><th class="n">Received</th><th class="n">Spent</th><th class="n">Closing fund</th><th style="width:130px">Life-to-date use</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td><a href="?{% qs project=r.p.pk %}"><b>{{ r.p.code }}</b></a><div class="tiny muted">{{ r.p.name|truncatechars:44 }}</div></td><td class="small">{{ r.p.donor|default:"" }}</td>
+<td class="n">{{ r.p.total_budget|bdt0 }}</td><td class="n">{{ r.opening|bdt }}</td><td class="n">{{ r.income|bdt }}</td><td class="n">{{ r.expense|bdt }}</td><td class="n"><b class="{% if r.closing < 0 %}neg{% endif %}">{{ r.closing|bdt }}</b></td>
+<td><div class="bar {% if r.util > 100 %}over{% endif %}"><span style="width:{% if r.util > 100 %}100{% else %}{{ r.util|stringformat:'.1f' }}{% endif %}%;background:{{ r.p.color }}"></span></div><div class="tiny muted">{{ r.util }}%</div></td></tr>{% endfor %}</tbody>
+<tfoot><tr class="grand"><td colspan="3">Total</td><td class="n">{{ tot.opening|bdt }}</td><td class="n">{{ tot.income|bdt }}</td><td class="n">{{ tot.expense|bdt }}</td><td class="n">{{ tot.closing|bdt }}</td><td></td></tr></tfoot></table>
+{% if detail %}
+<h3 class="mt3 mb2" style="font-size:15px">Expenditure detail — selected project</h3>
+<table class="tbl compact"><thead><tr><th>Head</th><th class="n">Amount (৳)</th></tr></thead><tbody>
+{% for g,gd in detail.expense.items %}<tr class="sub"><td>{{ g.name }}</td><td class="n">{{ gd.T|bdt }}</td></tr>{% for r in gd.rows %}<tr><td class="ind">{{ r.account.name }}</td><td class="n">{{ r.T|bdt }}</td></tr>{% endfor %}{% endfor %}
+</tbody><tfoot><tr class="total"><td>Total expenditure</td><td class="n">{{ detail.expense_total.T|bdt }}</td></tr></tfoot></table>{% endif %}
+</div>
+{% endblock %}

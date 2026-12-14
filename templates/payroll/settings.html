@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Payroll rules{% endblock %}{% block crumb %}Payroll &amp; tax rules{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Payroll &amp; tax rules</h1><p>Salary structure, provident fund, bonus, gratuity, leave and income-tax rules used for every payroll.</p></div></div>
+<form method="post">{% csrf_token %}
+<div class="card">{{ form.non_field_errors }}
+<h3 class="mb2" style="font-size:15px">Salary structure split</h3><div class="form-grid g3">{% for f in form %}{% if 'percent' in f.name and 'pf' not in f.name and 'bonus' not in f.name and 'rebate' not in f.name %}{% include "partials/field.html" with f=f %}{% endif %}{% endfor %}</div>
+<h3 class="mt3 mb2" style="font-size:15px">Provident fund, bonus &amp; gratuity</h3><div class="form-grid g3">{% for f in form %}{% if 'pf_' in f.name or 'bonus' in f.name or 'gratuity' in f.name %}{% include "partials/field.html" with f=f %}{% endif %}{% endfor %}</div>
+<h3 class="mt3 mb2" style="font-size:15px">Leave &amp; attendance</h3><div class="form-grid g3">{% for f in form %}{% if 'leave' in f.name or 'days_basis' in f.name %}{% include "partials/field.html" with f=f %}{% endif %}{% endfor %}</div>
+<h3 class="mt3 mb2" style="font-size:15px">Income tax (TDS)</h3><div class="form-grid g3">{% for f in form %}{% if 'threshold' in f.name or 'tax' in f.name or 'exempt' in f.name or 'rebate' in f.name %}{% include "partials/field.html" with f=f %}{% endif %}{% endfor %}</div>
+<h3 class="mt3 mb2" style="font-size:15px">Tax slabs (after the tax-free limit)</h3>
+{{ fs.management_form }}
+<table class="tbl compact" style="max-width:640px"><thead><tr><th>Order</th><th>Slab width (blank = rest)</th><th>Rate %</th><th>Delete</th></tr></thead><tbody>
+{% for f in fs %}<tr>{% for h in f.hidden_fields %}{{ h }}{% endfor %}<td>{{ f.order }}</td><td>{{ f.slab_amount }}</td><td>{{ f.rate }}</td><td>{{ f.DELETE }}</td></tr>{% endfor %}</tbody></table>
+<div class="form-actions"><button class="btn primary lg"><i class="bi bi-check2"></i>Save rules</button></div>
+</div></form>
+<div class="grid g2 mt2">
+<div class="card"><div class="card-h"><h3>Departments</h3></div>{% for d in depts %}<div class="stat-line"><span>{{ d }}</span><b>{{ d.n }}</b></div>{% endfor %}
+<form method="post" class="flex mt2">{% csrf_token %}{{ dform.name }}<button class="btn soft" name="add_dept">Add</button></form></div>
+<div class="card"><div class="card-h"><h3>Designations</h3></div>{% for d in desigs %}<div class="stat-line"><span>{{ d }} <span class="tiny muted">{{ d.grade }}</span></span><b>{{ d.n }}</b></div>{% endfor %}
+<form method="post" class="flex mt2">{% csrf_token %}{{ gform.name }}{{ gform.grade }}<button class="btn soft" name="add_desig">Add</button></form></div>
+</div>
+{% endblock %}

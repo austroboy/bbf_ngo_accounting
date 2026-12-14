@@ -1,0 +1,101 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Dashboard{% endblock %} · {{ org.short_name }} Accounts</title>
+
+<link rel="stylesheet" href="{% static 'vendor/fonts/fonts.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/icons/bootstrap-icons.min.css' %}">
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23C2683F'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>৳</text></svg>">
+{% block head %}{% endblock %}
+</head>
+<body>
+<div class="shell">
+  <aside class="side" id="side">
+    <div class="brand">
+      <div class="logo">{% if org.logo %}<img src="{{ org.logo.url }}" alt="">{% else %}{{ org.short_name|slice:":3" }}{% endif %}</div>
+      <div><b>{{ org.short_name }} Accounts</b><span>{{ org.name }}</span></div>
+    </div>
+    {% with p=request.resolver_match.url_name %}
+    <nav class="nav">
+      <a href="{% url 'dashboard' %}" class="{% if p == 'dashboard' %}on{% endif %}"><i class="bi bi-grid-1x2"></i>Dashboard</a>
+      {% if can.entry or can.journal or can.approve %}
+      <div class="nav-sec">Daily work</div>
+      {% if can.entry %}
+      <a href="{% url 'income_new' %}" class="{% if p == 'income_new' %}on{% endif %}"><i class="bi bi-arrow-down-left-circle"></i>Record income</a>
+      <a href="{% url 'expense_new' %}" class="{% if p == 'expense_new' %}on{% endif %}"><i class="bi bi-arrow-up-right-circle"></i>Record expense</a>
+      {% endif %}
+      {% if can.journal or can.entry %}<a href="{% url 'transfer_new' %}" class="{% if p == 'transfer_new' %}on{% endif %}"><i class="bi bi-arrow-left-right"></i>Bank / cash transfer</a>{% endif %}
+      {% if can.journal %}<a href="{% url 'journal_new' %}" class="{% if p == 'journal_new' %}on{% endif %}"><i class="bi bi-journal-plus"></i>Journal voucher</a>{% endif %}
+      <a href="{% url 'voucher_list' %}" class="{% if p == 'voucher_list' or p == 'voucher_detail' %}on{% endif %}"><i class="bi bi-receipt"></i>All vouchers</a>
+      {% if can.approve %}<a href="{% url 'approvals' %}" class="{% if p == 'approvals' %}on{% endif %}"><i class="bi bi-patch-check"></i>Approvals {% if pending_count %}<span class="count">{{ pending_count }}</span>{% endif %}</a>{% endif %}
+      {% endif %}
+      {% if can.reports %}
+      <div class="nav-sec">Reports</div>
+      <a href="{% url 'reports' %}" class="{% if p == 'reports' %}on{% endif %}"><i class="bi bi-collection"></i>Report centre</a>
+      <a href="{% url 'rpt_ie' %}" class="{% if p == 'rpt_ie' %}on{% endif %}"><i class="bi bi-graph-up-arrow"></i>Income &amp; expenditure</a>
+      <a href="{% url 'rpt_bs' %}" class="{% if p == 'rpt_bs' %}on{% endif %}"><i class="bi bi-bank"></i>Balance sheet</a>
+      <a href="{% url 'rpt_tb' %}" class="{% if p == 'rpt_tb' %}on{% endif %}"><i class="bi bi-list-columns-reverse"></i>Trial balance</a>
+      <a href="{% url 'rpt_rp' %}" class="{% if p == 'rpt_rp' %}on{% endif %}"><i class="bi bi-cash-stack"></i>Receipts &amp; payments</a>
+      {% endif %}
+      {% if can.masters or can.reports %}
+      <div class="nav-sec">Organisation</div>
+      <a href="{% url 'projects' %}" class="{% if 'project' in p %}on{% endif %}"><i class="bi bi-kanban"></i>Projects</a>
+      <a href="{% url 'donors' %}" class="{% if 'donor' in p %}on{% endif %}"><i class="bi bi-heart"></i>Donors</a>
+      <a href="{% url 'budgets' %}" class="{% if 'budget' in p %}on{% endif %}"><i class="bi bi-bullseye"></i>Budgets</a>
+      <a href="{% url 'accounts' %}" class="{% if p == 'accounts' or p == 'account_edit' or p == 'account_new' or p == 'opening_balances' %}on{% endif %}"><i class="bi bi-diagram-3"></i>Chart of accounts</a>
+      {% endif %}
+      {% if can.payroll %}
+      <div class="nav-sec">People &amp; payroll</div>
+      <a href="{% url 'payroll' %}" class="{% if p == 'payroll' %}on{% endif %}"><i class="bi bi-people"></i>HR overview</a>
+      <a href="{% url 'employees' %}" class="{% if 'employee' in p %}on{% endif %}"><i class="bi bi-person-badge"></i>Employees</a>
+      <a href="{% url 'runs' %}" class="{% if p == 'runs' or p == 'run_detail' %}on{% endif %}"><i class="bi bi-wallet2"></i>Payroll runs</a>
+      <a href="{% url 'leaves' %}" class="{% if p == 'leaves' %}on{% endif %}"><i class="bi bi-calendar2-week"></i>Leave</a>
+      <a href="{% url 'advances' %}" class="{% if p == 'advances' %}on{% endif %}"><i class="bi bi-cash-coin"></i>Staff advances</a>
+      <a href="{% url 'pf_statement' %}" class="{% if p == 'pf_statement' %}on{% endif %}"><i class="bi bi-piggy-bank"></i>Provident fund</a>
+      <a href="{% url 'tax_report' %}" class="{% if p == 'tax_report' %}on{% endif %}"><i class="bi bi-percent"></i>Salary tax (TDS)</a>
+      {% endif %}
+      {% if can.users or can.audit or can.settings %}
+      <div class="nav-sec">Administration</div>
+      {% if can.users %}<a href="{% url 'users' %}" class="{% if 'user' in p or 'role' in p %}on{% endif %}"><i class="bi bi-person-gear"></i>Users &amp; access</a>{% endif %}
+      {% if can.audit %}<a href="{% url 'audit' %}" class="{% if p == 'audit' %}on{% endif %}"><i class="bi bi-shield-check"></i>Audit trail</a>{% endif %}
+      {% if can.settings %}<a href="{% url 'org_settings' %}" class="{% if p == 'org_settings' %}on{% endif %}"><i class="bi bi-gear"></i>Settings</a>{% endif %}
+      {% if can.payroll %}<a href="{% url 'pay_settings' %}" class="{% if p == 'pay_settings' %}on{% endif %}"><i class="bi bi-sliders"></i>Payroll &amp; tax rules</a>{% endif %}
+      {% endif %}
+    </nav>
+    {% endwith %}
+    <div class="side-foot"><i class="bi bi-calendar3"></i> FY {{ current_fy.label }}<br>{% if org.lock_date %}<i class="bi bi-lock"></i> Books locked to {{ org.lock_date|date:"d M Y" }}{% else %}<i class="bi bi-unlock"></i> No period lock{% endif %}</div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <button class="burger" onclick="document.getElementById('side').classList.toggle('open')"><i class="bi bi-list"></i></button>
+      <div class="crumb">{% block crumb %}{{ org.name }}{% endblock %}<small>{{ today|date:"l, d F Y" }}</small></div>
+      <div class="actions">
+        {% if can.entry %}
+        <a href="{% url 'income_new' %}" class="btn sm sage no-print"><i class="bi bi-plus-lg"></i>Income</a>
+        <a href="{% url 'expense_new' %}" class="btn sm primary no-print"><i class="bi bi-plus-lg"></i>Expense</a>
+        {% endif %}
+        <span class="fy-pill">FY {{ current_fy.label }}</span>
+        <div class="user-chip" onclick="this.querySelector('.menu').classList.toggle('open')">
+          <span class="av">{{ request.user.first_name|default:request.user.username|slice:":1"|upper }}{{ request.user.last_name|slice:":1"|upper }}</span>
+          <span class="who"><b>{{ request.user.get_full_name|default:request.user.username }}</b><span class="muted">{% if request.user.is_superuser %}Administrator{% else %}{{ request.user.profile.role|default:"No role" }}{% endif %}</span></span>
+          <i class="bi bi-chevron-down small muted"></i>
+          <div class="menu">
+            <a href="{% url 'profile' %}"><i class="bi bi-person"></i>My profile &amp; password</a>
+            {% if request.user.is_superuser %}<a href="/django-admin/"><i class="bi bi-tools"></i>Technical admin</a>{% endif %}
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button><i class="bi bi-box-arrow-right"></i>Sign out</button></form>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% if messages %}<div class="toasts">{% for m in messages %}<div class="toast {{ m.tags }}"><i class="bi {% if m.tags == 'success' %}bi-check-circle-fill{% elif m.tags == 'danger' %}bi-exclamation-octagon-fill{% elif m.tags == 'warning' %}bi-hourglass-split{% else %}bi-info-circle-fill{% endif %}"></i><div>{{ m }}</div></div>{% endfor %}</div>{% endif %}
+<script src="{% static 'js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

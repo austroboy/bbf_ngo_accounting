@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Balance sheet{% endblock %}{% block crumb %}Statement of financial position{% endblock %}
+{% block content %}
+{% include "partials/report_filters.html" with as_of_only=1 %}
+{% if data.difference %}<div class="note bad mb2"><i class="bi bi-exclamation-triangle"></i>Out of balance by {{ data.difference|bdt }}</div>{% else %}<div class="note ok mb2 no-print"><i class="bi bi-check-circle"></i>Assets equal liabilities plus fund balances.</div>{% endif %}
+<div class="report">{% include "partials/report_head.html" with as_of=as_of %}
+<table class="tbl compact"><thead><tr><th>Particulars</th><th class="n">Amount (৳)</th><th class="n">As at {{ as_of|date:"d M Y" }}</th><th class="n">As at {{ prev_date|date:"d M Y" }}</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="4" style="font-size:14px">ASSETS</td></tr>
+{% for g,gd in data.assets.items %}<tr class="sub"><td>{{ g.name|default:"Other" }}</td><td></td><td class="n">{{ gd.total|bdt }}</td><td></td></tr>
+{% for a,amt in gd.rows %}<tr><td class="ind"><a href="{% url 'rpt_ledger_acc' a.pk %}" style="color:inherit">{{ a.name }}</a></td><td class="n">{{ amt|bdt }}</td><td></td><td></td></tr>{% endfor %}{% endfor %}
+<tr class="total"><td>TOTAL ASSETS</td><td></td><td class="n">{{ data.total_assets|bdt }}</td><td class="n">{{ prev.total_assets|bdt }}</td></tr>
+<tr><td colspan="4" style="border:0;height:10px"></td></tr>
+<tr class="grp"><td colspan="4" style="font-size:14px">LIABILITIES</td></tr>
+{% for g,gd in data.liabilities.items %}<tr class="sub"><td>{{ g.name|default:"Other" }}</td><td></td><td class="n">{{ gd.total|bdt }}</td><td></td></tr>
+{% for a,amt in gd.rows %}<tr><td class="ind"><a href="{% url 'rpt_ledger_acc' a.pk %}" style="color:inherit">{{ a.name }}</a></td><td class="n">{{ amt|bdt }}</td><td></td><td></td></tr>{% endfor %}{% endfor %}
+<tr class="total"><td>Total liabilities</td><td></td><td class="n">{{ data.total_liabilities|bdt }}</td><td class="n">{{ prev.total_liabilities|bdt }}</td></tr>
+<tr class="grp"><td colspan="4" style="font-size:14px">FUND BALANCES (NET ASSETS)</td></tr>
+<tr class="sub"><td>Unrestricted funds</td><td></td><td class="n">{{ data.total_unrestricted|bdt }}</td><td></td></tr>
+{% for a,amt in data.capital_funds %}<tr><td class="ind">{{ a.name }}</td><td class="n">{{ amt|bdt }}</td><td></td><td></td></tr>{% endfor %}
+<tr><td class="ind">Accumulated surplus / (deficit)</td><td class="n">{{ data.unrestricted_surplus|bdt }}</td><td></td><td></td></tr>
+<tr class="sub"><td>Restricted funds (unspent donor grants)</td><td></td><td class="n">{{ data.total_restricted|bdt }}</td><td></td></tr>
+{% for p,amt in data.restricted %}<tr><td class="ind">{% if p %}{{ p.code }} — {{ p.name|truncatechars:50 }}{% else %}Other restricted{% endif %}</td><td class="n">{{ amt|bdt }}</td><td></td><td></td></tr>{% endfor %}
+<tr class="total"><td>Total fund balances</td><td></td><td class="n">{{ data.total_funds|bdt }}</td><td class="n">{{ prev.total_funds|bdt }}</td></tr>
+</tbody>
+<tfoot><tr class="grand"><td>TOTAL LIABILITIES &amp; FUND BALANCES</td><td></td><td class="n">{{ data.total_liab_funds|bdt }}</td><td class="n">{{ prev.total_liab_funds|bdt }}</td></tr></tfoot></table>
+<p class="tiny muted mt2">Surplus for the current year to date: ৳ {{ data.current_year_surplus|bdt }} (included in the fund balances above).</p>
+<div class="sign-row"><div>Finance Manager</div><div>Executive Director</div><div>Treasurer / Chairperson</div></div>
+</div>
+{% endblock %}

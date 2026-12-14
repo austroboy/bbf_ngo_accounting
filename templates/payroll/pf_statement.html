@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Provident fund{% endblock %}{% block crumb %}Provident fund statement{% endblock %}
+{% block content %}
+<form class="filters"><div class="field"><label>Financial year</label><select class="inp" name="fy" onchange="this.form.submit()">{% for f in fys %}<option value="{{ f.start.year }}" {% if f.start.year == year %}selected{% endif %}>FY {{ f.label }}</option>{% endfor %}</select></div>
+<div class="grow"></div><a class="btn" href="?{% qs export='xlsx' %}"><i class="bi bi-file-earmark-excel"></i>Excel</a><button type="button" class="btn" onclick="window.print()"><i class="bi bi-printer"></i>Print</button></form>
+<div class="report">{% include "partials/report_head.html" with title="Provident Fund Statement" d_from=fy.start d_to=fy.end %}
+<table class="tbl compact"><thead><tr><th>ID</th><th>Employee</th><th class="n">Opening</th><th class="n">Own contribution</th><th class="n">Organisation contribution</th><th class="n">Closing</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td class="small">{{ r.e.employee_id }}</td><td>{{ r.e.name }}</td><td class="n">{{ r.opening|bdt }}</td><td class="n">{{ r.own|bdt }}</td><td class="n">{{ r.org|bdt }}</td><td class="n"><b>{{ r.closing|bdt }}</b></td></tr>{% endfor %}</tbody>
+<tfoot><tr class="grand"><td colspan="2">Total</td><td class="n">{{ tot.opening|bdt }}</td><td class="n">{{ tot.own|bdt }}</td><td class="n">{{ tot.org|bdt }}</td><td class="n">{{ tot.closing|bdt }}</td></tr></tfoot></table>
+<p class="tiny muted mt2">Contributions from posted payrolls. Interest earned by the PF Trust is recorded separately in the trust's own books.</p>
+</div>
+{% endblock %}

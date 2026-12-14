@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Payslip{% endblock %}{% block crumb %}Payslip{% endblock %}
+{% block content %}
+<div class="ph no-print"><div><h1>Payslip{{ slips|length|pluralize }}</h1></div><div class="tools"><button class="btn primary" onclick="window.print()"><i class="bi bi-printer"></i>Print / save PDF</button></div></div>
+{% for ps in slips %}
+<div class="slip">
+  <div class="slip-h"><div><div style="font-size:18px;font-weight:800;color:var(--clay-d)">{{ org.name }}</div><div class="tiny muted">{{ org.address }}</div></div>
+    <div class="right"><div style="font-weight:800;letter-spacing:.08em">PAYSLIP</div><div class="small">{{ ps.run.period_label }}{% if ps.run.title %} · {{ ps.run.title }}{% endif %}</div></div></div>
+  <div class="kv">
+    <div><span>Employee</span><b>{{ ps.employee.name }}</b></div><div><span>ID</span><b>{{ ps.employee.employee_id }}</b></div>
+    <div><span>Designation</span><b>{{ ps.designation }}</b></div><div><span>Department</span><b>{{ ps.employee.department|default:"" }}</b></div>
+    <div><span>Project</span><b>{{ ps.project.code|default:"Core" }}</b></div><div><span>e-TIN</span><b>{{ ps.employee.tin|default:"—" }}</b></div>
+    <div><span>Bank A/C</span><b>{{ ps.employee.bank_account_no|default:"—" }}</b></div><div><span>LWP days</span><b>{{ ps.lwp_days|floatformat:"-1" }}</b></div>
+  </div>
+  <div class="grid g2" style="gap:16px">
+    <table class="tbl compact"><thead><tr><th>Earnings</th><th class="n">৳</th></tr></thead><tbody>
+      {% if ps.run.run_type == 'BONUS' %}<tr><td>Festival bonus</td><td class="n">{{ ps.bonus|bdt }}</td></tr>{% else %}
+      <tr><td>Basic salary</td><td class="n">{{ ps.basic|bdt }}</td></tr><tr><td>House rent</td><td class="n">{{ ps.house_rent|bdt }}</td></tr>
+      <tr><td>Medical allowance</td><td class="n">{{ ps.medical|bdt }}</td></tr><tr><td>Conveyance</td><td class="n">{{ ps.conveyance|bdt }}</td></tr>
+      {% if ps.other_allowance %}<tr><td>Other allowance</td><td class="n">{{ ps.other_allowance|bdt }}</td></tr>{% endif %}
+      {% if ps.arrear %}<tr><td>Arrear</td><td class="n">{{ ps.arrear|bdt }}</td></tr>{% endif %}
+      {% if ps.lwp_deduction %}<tr><td>Less: leave without pay</td><td class="n neg">({{ ps.lwp_deduction|bdt }})</td></tr>{% endif %}{% endif %}
+    </tbody><tfoot><tr class="total"><td>Gross</td><td class="n">{{ ps.gross|bdt }}</td></tr></tfoot></table>
+    <table class="tbl compact"><thead><tr><th>Deductions</th><th class="n">৳</th></tr></thead><tbody>
+      <tr><td>Provident fund (own)</td><td class="n">{{ ps.pf_employee|bdt }}</td></tr><tr><td>Income tax (TDS)</td><td class="n">{{ ps.tax|bdt }}</td></tr>
+      <tr><td>Advance recovery</td><td class="n">{{ ps.advance_recovery|bdt }}</td></tr><tr><td>Other</td><td class="n">{{ ps.other_deduction|bdt }}</td></tr>
+    </tbody><tfoot><tr class="total"><td>Total deductions</td><td class="n">{{ ps.total_deduction|bdt }}</td></tr></tfoot></table>
+  </div>
+  <div class="net"><div><div class="tiny muted">NET PAY</div><div class="small">{{ ps.net_pay|amount_words }}</div></div><b>৳ {{ ps.net_pay|bdt }}</b></div>
+  <div class="tiny muted mt2">Employer contributions (not deducted): PF ৳{{ ps.pf_employer|bdt }}{% if ps.gratuity %} · gratuity provision ৳{{ ps.gratuity|bdt }}{% endif %}{% if ps.remarks %} · {{ ps.remarks }}{% endif %}</div>
+  <div class="sign-row" style="margin-top:40px"><div>Prepared by (HR)</div><div>Finance</div><div>Employee</div></div>
+</div>{% endfor %}
+{% endblock %}

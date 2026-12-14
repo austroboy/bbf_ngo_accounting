@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Transfer{% endblock %}{% block crumb %}Bank / cash transfer{% endblock %}
+{% block content %}
+<div class="entry-hero transfer"><div class="ic"><i class="bi bi-arrow-left-right"></i></div><div><h1>Contra — move money between your own accounts</h1><p>Cash withdrawal, cash deposit, mother account → project account… No income or expense is recorded.</p></div></div>
+<div class="grid g-73">
+<form method="post" class="card">{% csrf_token %}{% include "partials/form_fields.html" %}
+<div class="form-actions"><button class="btn primary lg" name="save"><i class="bi bi-check2-circle"></i>Save transfer</button><button class="btn soft lg" name="save_new">Save &amp; new</button></div></form>
+<div class="card"><div class="card-h"><h3>Current balances</h3></div>
+{% for a,b in balances %}<div class="stat-line"><span class="small">{{ a.name }}</span><b class="{% if b < 0 %}neg{% endif %}">৳ {{ b|bdt0 }}</b></div>{% endfor %}
+<p class="tiny muted mt2"><i class="bi bi-info-circle"></i> NGOAB rule: foreign grants must first arrive in the FD-6 <b>mother account</b>, then be transferred to project accounts.</p></div>
+</div>
+{% endblock %}

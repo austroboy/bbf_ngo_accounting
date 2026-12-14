@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Fund balances{% endblock %}{% block crumb %}Changes in fund balances{% endblock %}
+{% block content %}
+{% include "partials/report_filters.html" %}
+<div class="report">{% include "partials/report_head.html" %}
+<table class="tbl compact"><thead><tr><th>Fund</th><th class="n">Opening</th><th class="n">Income</th><th class="n">Expenditure</th><th class="n">Closing</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="5">Unrestricted</td></tr>
+<tr><td class="ind">General fund (accumulated surplus)</td><td class="n">{{ u_open|bdt }}</td><td class="n">{{ ie.income_total.U|bdt }}</td><td class="n">{{ ie.expense_total.U|bdt }}</td><td class="n">{{ u_close|bdt }}</td></tr>
+<tr><td class="ind">Capital / endowment funds</td><td class="n"></td><td></td><td></td><td class="n">{{ cap|bdt }}</td></tr>
+<tr class="grp"><td colspan="5">Restricted (project funds)</td></tr>
+{% for r in rows %}<tr><td class="ind">{% if r.p %}{{ r.p.code }} — {{ r.p.name|truncatechars:48 }}{% else %}Other restricted{% endif %}</td><td class="n">{{ r.opening|bdt }}</td><td class="n">{{ r.income|bdt }}</td><td class="n">{{ r.expense|bdt }}</td><td class="n">{{ r.closing|bdt }}</td></tr>{% endfor %}
+<tr class="total"><td>Total restricted</td><td class="n">{{ r_open_total|bdt }}</td><td class="n">{{ ie.income_total.R|bdt }}</td><td class="n">{{ ie.expense_total.R|bdt }}</td><td class="n">{{ r_close_total|bdt }}</td></tr>
+</tbody></table>
+</div>
+{% endblock %}

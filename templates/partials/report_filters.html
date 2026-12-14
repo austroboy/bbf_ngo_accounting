@@ -1,0 +1,22 @@
+<form class="filters" method="get">
+  {% if not as_of_only %}
+  <div class="field"><label>From</label><input type="date" name="from" class="inp" value="{{ d_from|date:'Y-m-d' }}"></div>
+  {% endif %}
+  <div class="field"><label>{% if as_of_only %}As at{% else %}To{% endif %}</label><input type="date" name="to" class="inp" value="{{ d_to|date:'Y-m-d' }}"></div>
+  {% if not as_of_only %}
+  <div class="field"><label>Quick period</label>
+    <select class="inp" onchange="quickPeriod(this)">
+      <option value="">—</option>
+      {% for f in fys %}<option value="{{ f.start|date:'Y-m-d' }}|{{ f.end|date:'Y-m-d' }}">FY {{ f.label }}</option>{% endfor %}
+      <option value="month">This month</option><option value="lastmonth">Last month</option><option value="quarter">This quarter</option>
+    </select></div>
+  {% endif %}
+  {% if show_project %}<div class="field"><label>Project</label><select name="project" class="inp"><option value="">All projects</option>{% for p in projects %}<option value="{{ p.pk }}" {% if sel_project == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.code }}</option>{% endfor %}</select></div>{% endif %}
+  {% if show_donor %}<div class="field"><label>Donor</label><select name="donor" class="inp"><option value="">All donors</option>{% for d in donors %}<option value="{{ d.pk }}" {% if sel_donor == d.pk|stringformat:'s' %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></div>{% endif %}
+  {{ extra|default:"" }}
+  {% block extra %}{% endblock %}
+  <button class="btn primary"><i class="bi bi-funnel"></i>Apply</button>
+  <div class="grow"></div>
+  <a class="btn" href="?{% qs export='xlsx' %}"><i class="bi bi-file-earmark-excel"></i>Excel</a>
+  <button type="button" class="btn" onclick="window.print()"><i class="bi bi-printer"></i>Print / PDF</button>
+</form>

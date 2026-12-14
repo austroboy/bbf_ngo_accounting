@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Ledger{% endblock %}{% block crumb %}General ledger{% endblock %}
+{% block content %}
+<form class="filters" method="get">
+  <div class="field" style="min-width:320px"><label>Account</label><select name="account" class="inp" onchange="this.form.submit()"><option value="">— choose a ledger —</option>{% regroup accounts by parent as grp %}{% for g in grp %}<optgroup label="{{ g.grouper.name }}">{% for a in g.list %}<option value="{{ a.pk }}" {% if acc.pk == a.pk %}selected{% endif %}>{{ a.code }} — {{ a.name }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
+  <div class="field"><label>From</label><input type="date" name="from" class="inp" value="{{ d_from|date:'Y-m-d' }}"></div>
+  <div class="field"><label>To</label><input type="date" name="to" class="inp" value="{{ d_to|date:'Y-m-d' }}"></div>
+  <div class="field"><label>Project</label><select name="project" class="inp"><option value="">All</option>{% for p in projects %}<option value="{{ p.pk }}" {% if sel_project == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.code }}</option>{% endfor %}</select></div>
+  <button class="btn primary"><i class="bi bi-funnel"></i>Show</button><div class="grow"></div>
+  {% if acc %}<a class="btn" href="?{% qs export='xlsx' account=acc.pk %}"><i class="bi bi-file-earmark-excel"></i>Excel</a><button type="button" class="btn" onclick="window.print()"><i class="bi bi-printer"></i>Print</button>{% endif %}
+</form>
+{% if acc %}
+<div class="report">{% include "partials/report_head.html" with title="Ledger: "|add:acc.code|add:" — "|add:acc.name %}
+<table class="tbl compact"><thead><tr><th>Date</th><th>Voucher</th><th>Particulars</th><th>Contra</th><th>Project</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th></tr></thead>
+<tbody><tr class="grp"><td colspan="7">Opening balance</td><td class="n">{{ data.opening|absval|bdt }} {% if data.opening >= 0 %}Dr{% else %}Cr{% endif %}</td></tr>
+{% for r in data.rows %}<tr><td class="nowrap">{{ r.line.voucher.date|date:"d M Y" }}</td><td><a class="vt" href="{% url 'voucher_detail' r.line.voucher.pk %}">{{ r.line.voucher.number }}</a></td>
+<td class="small">{{ r.line.voucher.narration|truncatechars:60 }}{% if r.line.voucher.party %}<div class="tiny muted">{{ r.line.voucher.party }}</div>{% endif %}</td><td class="small muted">{{ r.contra|truncatechars:40 }}</td><td class="small">{{ r.line.project.code|default:"" }}</td>
+<td class="n">{{ r.line.debit|blank_zero }}</td><td class="n">{{ r.line.credit|blank_zero }}</td><td class="n">{{ r.balance|absval|bdt }} {% if r.balance >= 0 %}Dr{% else %}Cr{% endif %}</td></tr>
+{% empty %}<tr><td colspan="8" class="muted center">No entries in this period.</td></tr>{% endfor %}</tbody>
+<tfoot><tr class="grand"><td colspan="5">Closing balance</td><td class="n">{{ data.total_dr|bdt }}</td><td class="n">{{ data.total_cr|bdt }}</td><td class="n">{{ data.closing|absval|bdt }} {% if data.closing >= 0 %}Dr{% else %}Cr{% endif %}</td></tr></tfoot></table>
+</div>
+{% else %}<div class="card empty"><i class="bi bi-book"></i>Choose a ledger account above.</div>{% endif %}
+{% endblock %}

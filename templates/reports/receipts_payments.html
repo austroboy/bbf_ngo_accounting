@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Receipts & payments{% endblock %}{% block crumb %}Receipts &amp; payments{% endblock %}
+{% block content %}
+{% include "partials/report_filters.html" %}
+<div class="report">{% include "partials/report_head.html" %}
+<div class="two-col">
+<div><table class="tbl compact"><thead><tr><th>Receipts</th><th class="n">৳</th><th class="n">৳</th></tr></thead><tbody>
+<tr class="sub"><td>Opening balance</td><td></td><td class="n">{{ data.total_opening|bdt }}</td></tr>
+{% for a,b in data.opening %}<tr><td class="ind">{{ a.name }}</td><td class="n">{{ b|bdt }}</td><td></td></tr>{% endfor %}
+{% for g,gd in data.receipts.items %}<tr class="sub"><td>{{ g.name|default:"Other" }}</td><td></td><td class="n">{{ gd.total|bdt }}</td></tr>
+{% for a,amt in gd.rows %}<tr><td class="ind">{{ a.name }}</td><td class="n">{{ amt|bdt }}</td><td></td></tr>{% endfor %}{% endfor %}
+</tbody><tfoot><tr class="grand"><td>Total</td><td></td><td class="n">{{ data.left_total|bdt }}</td></tr></tfoot></table></div>
+<div><table class="tbl compact"><thead><tr><th>Payments</th><th class="n">৳</th><th class="n">৳</th></tr></thead><tbody>
+{% for g,gd in data.payments.items %}<tr class="sub"><td>{{ g.name|default:"Other" }}</td><td></td><td class="n">{{ gd.total|bdt }}</td></tr>
+{% for a,amt in gd.rows %}<tr><td class="ind">{{ a.name }}</td><td class="n">{{ amt|bdt }}</td><td></td></tr>{% endfor %}{% endfor %}
+<tr class="sub"><td>Closing balance</td><td></td><td class="n">{{ data.total_closing|bdt }}</td></tr>
+{% for a,b in data.closing %}<tr><td class="ind">{{ a.name }}</td><td class="n">{{ b|bdt }}</td><td></td></tr>{% endfor %}
+</tbody><tfoot><tr class="grand"><td>Total</td><td></td><td class="n">{{ data.right_total|bdt }}</td></tr></tfoot></table></div>
+</div>
+<p class="tiny muted mt2">Cash basis. Transfers between your own cash and bank accounts are excluded. Prepared in the format used for NGO Affairs Bureau (FD-4) and donor audits.</p>
+<div class="sign-row"><div>Finance Manager</div><div>Executive Director</div><div>Auditor</div></div>
+</div>
+{% endblock %}

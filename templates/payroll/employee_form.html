@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Employee{% endblock %}{% block crumb %}{% if obj %}Edit {{ obj.name }}{% else %}New employee{% endif %}{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>{% if obj %}{{ obj.name }}{% else %}New employee{% endif %}</h1><p>Personal details, job, salary structure, PF, tax and bank information.</p></div>
+<div class="tools"><a class="btn" href="{% if obj %}{% url 'employee_detail' obj.pk %}{% else %}{% url 'employees' %}{% endif %}"><i class="bi bi-arrow-left"></i>Back</a></div></div>
+<form method="post" id="ef">{% csrf_token %}
+{% if form.non_field_errors %}<div class="note bad mb2">{{ form.non_field_errors }}</div>{% endif %}
+<div class="grid g2">
+<div class="card"><div class="card-h"><h3><i class="bi bi-person" style="color:var(--clay)"></i> Personal</h3></div><div class="form-grid">
+{% include "partials/field.html" with f=form.employee_id %}{% include "partials/field.html" with f=form.name %}{% include "partials/field.html" with f=form.name_bn %}{% include "partials/field.html" with f=form.gender %}
+{% include "partials/field.html" with f=form.date_of_birth %}{% include "partials/field.html" with f=form.father_name %}{% include "partials/field.html" with f=form.nid %}{% include "partials/field.html" with f=form.tin %}
+{% include "partials/field.html" with f=form.phone %}{% include "partials/field.html" with f=form.email %}{% include "partials/field.html" with f=form.address %}{% include "partials/field.html" with f=form.photo_color %}
+</div></div>
+<div class="card"><div class="card-h"><h3><i class="bi bi-briefcase" style="color:var(--clay)"></i> Job</h3></div><div class="form-grid">
+{% include "partials/field.html" with f=form.designation %}{% include "partials/field.html" with f=form.department %}{% include "partials/field.html" with f=form.project %}{% include "partials/field.html" with f=form.employment_type %}
+{% include "partials/field.html" with f=form.status %}{% include "partials/field.html" with f=form.joining_date %}{% include "partials/field.html" with f=form.confirmation_date %}{% include "partials/field.html" with f=form.exit_date %}
+</div></div>
+<div class="card"><div class="card-h"><h3><i class="bi bi-cash-stack" style="color:var(--clay)"></i> Salary structure (monthly)</h3></div>
+<div class="live-box mb2"><div class="flex"><div class="field grow"><label>Quick: monthly gross</label><input class="inp" id="gross" type="number" placeholder="e.g. 30000"></div><button type="button" class="btn soft" style="align-self:flex-end" onclick="splitGross()"><i class="bi bi-magic"></i>Split</button></div>
+<div class="tiny muted mt1">Uses payroll settings: basic {{ s.basic_percent|floatformat:0 }}% · house rent {{ s.house_rent_percent|floatformat:0 }}% · medical {{ s.medical_percent|floatformat:0 }}% · conveyance {{ s.conveyance_percent|floatformat:0 }}%</div></div>
+<div class="form-grid">{% include "partials/field.html" with f=form.basic_salary %}{% include "partials/field.html" with f=form.house_rent %}{% include "partials/field.html" with f=form.medical_allowance %}{% include "partials/field.html" with f=form.conveyance_allowance %}{% include "partials/field.html" with f=form.other_allowance %}
+<div class="field"><label>Gross per month</label><div class="inp" style="background:var(--clay-xl);font-weight:800;color:var(--clay-d)" id="gtot">৳ 0</div></div></div></div>
+<div class="card"><div class="card-h"><h3><i class="bi bi-shield-check" style="color:var(--clay)"></i> PF, bonus, tax &amp; payment</h3></div><div class="form-grid">
+{% include "partials/field.html" with f=form.pf_member %}{% include "partials/field.html" with f=form.bonus_eligible %}{% include "partials/field.html" with f=form.tax_category %}{% include "partials/field.html" with f=form.annual_investment %}
+{% include "partials/field.html" with f=form.payment_method %}{% include "partials/field.html" with f=form.bank_name %}{% include "partials/field.html" with f=form.bank_branch %}{% include "partials/field.html" with f=form.bank_account_no %}
+</div></div>
+</div>
+<div class="form-actions"><button class="btn primary lg"><i class="bi bi-check2"></i>Save employee</button></div>
+</form>
+{% endblock %}
+{% block scripts %}<script>
+const pc={b:{{ s.basic_percent }},h:{{ s.house_rent_percent }},m:{{ s.medical_percent }},c:{{ s.conveyance_percent }}};
+const F=n=>document.querySelector('[name="'+n+'"]');
+function splitGross(){const g=parseFloat(document.getElementById('gross').value||0);if(!g)return;
+ F('basic_salary').value=Math.round(g*pc.b/100);F('house_rent').value=Math.round(g*pc.h/100);F('medical_allowance').value=Math.round(g*pc.m/100);
+ F('conveyance_allowance').value=Math.round(g-Math.round(g*pc.b/100)-Math.round(g*pc.h/100)-Math.round(g*pc.m/100));F('other_allowance').value=0;tot();}
+function tot(){let t=0;['basic_salary','house_rent','medical_allowance','conveyance_allowance','other_allowance'].forEach(n=>t+=parseFloat(F(n).value||0));document.getElementById('gtot').textContent='৳ '+fmtBDT(t,0);}
+document.getElementById('ef').addEventListener('input',tot);tot();
+</script>{% endblock %}

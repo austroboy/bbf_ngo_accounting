@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Projects{% endblock %}{% block crumb %}Projects{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Projects</h1><p>Each project is a restricted fund. Received − spent = unspent donor money you're holding.</p></div>
+<div class="tools"><a class="btn" href="{% url 'rpt_projects' %}"><i class="bi bi-file-earmark-bar-graph"></i>Project statement</a>{% if can.masters %}<a class="btn primary" href="{% url 'project_new' %}"><i class="bi bi-plus"></i>New project</a>{% endif %}</div></div>
+<div class="grid g2">
+{% for r in rows %}
+<div class="card" style="border-top:4px solid {{ r.p.color }}">
+  <div class="flex"><span class="badge" style="background:{{ r.p.color }}22;color:{{ r.p.color }}">{{ r.p.code }}</span><span class="badge {% if r.p.status == 'ONGOING' %}ok{% elif r.p.status == 'COMPLETED' %}info{% else %}gray{% endif %}">{{ r.p.get_status_display }}</span>
+    <div class="grow"></div>{% if can.masters %}<a class="iconbtn" href="{% url 'project_edit' r.p.pk %}"><i class="bi bi-pencil"></i></a>{% endif %}</div>
+  <h3 class="mt1" style="font-size:16px">{{ r.p.name }}</h3>
+  <div class="tiny muted">{{ r.p.donor|default:"No donor" }} · {{ r.p.location }} · {{ r.p.start_date|date:"M Y" }} – {{ r.p.end_date|date:"M Y" }}</div>
+  <div class="grid g3 mt2" style="gap:10px">
+    <div><div class="tiny muted">Budget</div><b>৳{{ r.p.total_budget|short_bdt }}</b></div>
+    <div><div class="tiny muted">Received</div><b class="pos">৳{{ r.received|short_bdt }}</b></div>
+    <div><div class="tiny muted">Spent</div><b>৳{{ r.spent|short_bdt }}</b></div>
+  </div>
+  <div class="bar mt2"><span style="width:{% if r.pct > 100 %}100{% else %}{{ r.pct|stringformat:'.1f' }}{% endif %}%;background:{{ r.p.color }}"></span></div>
+  <div class="flex between tiny mt1"><span class="muted">{{ r.pct }}% of budget used</span><span>Unspent fund <b class="{% if r.balance < 0 %}neg{% else %}pos{% endif %}">৳{{ r.balance|bdt0 }}</b></span></div>
+  <div class="flex mt2"><a class="btn sm" href="{% url 'rpt_ie' %}?project={{ r.p.pk }}">Income &amp; expenditure</a><a class="btn sm" href="{% url 'budgets' %}?project={{ r.p.pk }}">Budget vs actual</a><a class="btn sm" href="{% url 'voucher_list' %}?project={{ r.p.pk }}">Vouchers</a></div>
+</div>{% empty %}<div class="card empty">No projects yet.</div>{% endfor %}
+</div>
+{% endblock %}

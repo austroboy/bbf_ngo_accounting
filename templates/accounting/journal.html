@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Journal voucher{% endblock %}{% block crumb %}Journal voucher{% endblock %}
+{% block content %}
+<div class="entry-hero journal"><div class="ic"><i class="bi bi-journal-text"></i></div><div><h1>{% if inst %}Edit {{ inst.number }}{% else %}Journal voucher{% endif %}</h1><p>For adjustments: depreciation, accruals, corrections, reclassifications, provisions. Debits must equal credits.</p></div></div>
+<form method="post" enctype="multipart/form-data" id="jv">{% csrf_token %}
+<div class="card">
+  <div class="form-grid g3">{% include "partials/field.html" with f=form.date %}{% include "partials/field.html" with f=form.reference %}{% include "partials/field.html" with f=form.donor %}{% include "partials/field.html" with f=form.narration %}{% include "partials/field.html" with f=form.attachment %}</div>
+</div>
+<div class="card flush mt2">
+  <div class="tbl-wrap"><table class="tbl" id="lines">
+    <thead><tr><th style="width:34%">Account</th><th style="width:14%">Project</th><th>Line note</th><th class="n" style="width:13%">Debit (৳)</th><th class="n" style="width:13%">Credit (৳)</th><th style="width:40px"></th></tr></thead>
+    <tbody>
+    {% for r in raw %}<tr class="jrow">
+      <td><select name="l_account" class="inp"><option value="">— account —</option>{% regroup accounts by parent as grp %}{% for g in grp %}<optgroup label="{{ g.grouper.name|default:'Other' }}">{% for a in g.list %}<option value="{{ a.pk }}" {% if r.account == a.pk|stringformat:'s' %}selected{% endif %}>{{ a.code }} — {{ a.name }}</option>{% endfor %}</optgroup>{% endfor %}</select></td>
+      <td><select name="l_project" class="inp"><option value="">—</option>{% for p in projects %}<option value="{{ p.pk }}" {% if r.project == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.code }}</option>{% endfor %}</select></td>
+      <td><input name="l_desc" class="inp" value="{{ r.desc|default:'' }}"></td>
+      <td><input name="l_debit" class="inp n dr" type="number" step="0.01" min="0" value="{{ r.debit|default:'' }}"></td>
+      <td><input name="l_credit" class="inp n cr" type="number" step="0.01" min="0" value="{{ r.credit|default:'' }}"></td>
+      <td><button type="button" class="iconbtn" onclick="delRow(this)"><i class="bi bi-x"></i></button></td></tr>{% endfor %}
+    </tbody>
+    <tfoot><tr class="total"><td colspan="3"><button type="button" class="btn sm" onclick="addRow()"><i class="bi bi-plus"></i>Add line</button> <span class="small" id="diff"></span></td><td class="n" id="tdr">0.00</td><td class="n" id="tcr">0.00</td><td></td></tr></tfoot>
+  </table></div>
+</div>
+<div class="form-actions"><button class="btn primary lg" name="save"><i class="bi bi-check2-circle"></i>Save journal</button>{% if not inst %}<button class="btn soft lg" name="save_new">Save &amp; new</button>{% endif %}<a class="btn lg" href="{% if inst %}{% url 'voucher_detail' inst.pk %}{% else %}{% url 'voucher_list' %}{% endif %}">Cancel</a></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const tb=document.querySelector('#lines tbody');
+function addRow(){const r=tb.rows[0].cloneNode(true);r.querySelectorAll('input').forEach(i=>i.value='');r.querySelectorAll('select').forEach(s=>s.selectedIndex=0);tb.appendChild(r);calc();}
+function delRow(b){if(tb.rows.length>2){b.closest('tr').remove();calc();}}
+function calc(){let d=0,c=0;tb.querySelectorAll('.dr').forEach(i=>d+=parseFloat(i.value||0));tb.querySelectorAll('.cr').forEach(i=>c+=parseFloat(i.value||0));
+  document.getElementById('tdr').textContent=fmtBDT(d);document.getElementById('tcr').textContent=fmtBDT(c);
+  const x=Math.round((d-c)*100)/100,el=document.getElementById('diff');
+  el.innerHTML=(d||c)?(x===0?'<span class="diff-ok"><i class="bi bi-check-circle"></i> Balanced</span>':'<span class="diff-bad">Difference ৳ '+fmtBDT(Math.abs(x))+'</span>'):'';}
+tb.addEventListener('input',e=>{const t=e.target;if(t.classList.contains('dr')&&t.value){t.closest('tr').querySelector('.cr').value=''}if(t.classList.contains('cr')&&t.value){t.closest('tr').querySelector('.dr').value=''}calc();});
+calc();
+</script>
+{% endblock %}

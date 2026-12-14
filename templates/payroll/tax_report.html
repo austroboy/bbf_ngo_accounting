@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Salary TDS{% endblock %}{% block crumb %}Salary tax (TDS){% endblock %}
+{% block content %}
+<form class="filters"><div class="field"><label>Financial year</label><select class="inp" name="fy" onchange="this.form.submit()">{% for f in fys %}<option value="{{ f.start.year }}" {% if f.start.year == year %}selected{% endif %}>FY {{ f.label }}</option>{% endfor %}</select></div>
+<div class="grow"></div><a class="btn" href="?{% qs export='xlsx' %}"><i class="bi bi-file-earmark-excel"></i>Excel</a><button type="button" class="btn" onclick="window.print()"><i class="bi bi-printer"></i>Print</button></form>
+<div class="grid g-73">
+<div class="report">{% include "partials/report_head.html" with title="Tax Deducted at Source from Salary" d_from=fy.start d_to=fy.end %}
+<table class="tbl compact"><thead><tr><th>Employee</th><th>e-TIN</th><th class="n">Gross paid</th><th class="n">Projected annual tax</th><th class="n">Deducted</th><th class="n">Remaining</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td><a href="{% url 'employee_detail' r.e.pk %}">{{ r.e.name }}</a><div class="tiny muted">{{ r.e.get_tax_category_display }}</div></td><td class="small">{{ r.e.tin|default:"—" }}</td><td class="n">{{ r.gross|bdt0 }}</td><td class="n">{{ r.projected|bdt0 }}</td><td class="n">{{ r.deducted|bdt0 }}</td><td class="n">{{ r.remaining|bdt0 }}</td></tr>{% endfor %}</tbody>
+<tfoot><tr class="grand"><td colspan="2">Total</td><td class="n">{{ tot.gross|bdt0 }}</td><td class="n">{{ tot.projected|bdt0 }}</td><td class="n">{{ tot.deducted|bdt0 }}</td><td class="n">{{ tot.remaining|bdt0 }}</td></tr></tfoot></table></div>
+<div class="card no-print"><div class="card-h"><h3>Tax rules in use</h3><a class="btn sm" href="{% url 'pay_settings' %}" style="margin-left:auto">Edit</a></div>
+<div class="stat-line"><span>Tax-free limit (general)</span><b>{{ s.threshold_general|bdt0 }}</b></div>
+<div class="stat-line"><span>Women &amp; 65+</span><b>{{ s.threshold_female_senior|bdt0 }}</b></div>
+{% for t in slabs %}<div class="stat-line"><span>{% if t.slab_amount %}Next {{ t.slab_amount|bdt0 }}{% else %}Rest{% endif %}</span><b>{{ t.rate|floatformat:0 }}%</b></div>{% endfor %}
+<div class="stat-line"><span>Salary exemption</span><b>⅓ or {{ s.salary_exempt_cap|bdt0 }}</b></div>
+<div class="stat-line"><span>Minimum tax</span><b>{{ s.minimum_tax|bdt0 }}</b></div>
+<p class="tiny muted mt2"><i class="bi bi-info-circle"></i> Rates follow the Income Tax Act 2023 as amended for income year 2025-26 onward. Update them here each budget, and confirm with your tax adviser.</p></div>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Payroll runs{% endblock %}{% block crumb %}Payroll runs{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Payroll runs</h1><p>1. Create &amp; review → 2. Approve &amp; post to accounts → 3. Record payment. Festival bonuses run the same way.</p></div></div>
+<div class="grid g-64">
+<div class="card flush"><div class="tbl-wrap"><table class="tbl">
+<thead><tr><th>Period</th><th>Type</th><th class="n">Staff</th><th class="n">Gross</th><th class="n">Net pay</th><th>Status</th><th>Vouchers</th></tr></thead>
+<tbody>{% for r in rows %}{% with t=r.totals %}<tr onclick="location.href='{% url 'run_detail' r.pk %}'" style="cursor:pointer">
+<td><b>{{ r.period_label }}</b></td><td>{% if r.run_type == 'BONUS' %}<span class="badge warn"><i class="bi bi-gift"></i>{{ r.title|default:"Bonus" }}</span>{% else %}<span class="badge gray">Salary</span>{% endif %}</td>
+<td class="n">{{ r.payslips.count }}</td><td class="n">{{ t.gross|bdt0 }}</td><td class="n"><b>{{ t.net_pay|bdt0 }}</b></td>
+<td><span class="badge {% if r.status == 'PAID' %}ok{% elif r.status == 'POSTED' %}info{% else %}warn{% endif %}">{{ r.get_status_display }}</span></td>
+<td class="tiny">{% if r.journal_voucher %}<span class="vt">{{ r.journal_voucher.number }}</span>{% endif %}{% if r.payment_voucher %}<br><span class="vt">{{ r.payment_voucher.number }}</span>{% endif %}</td></tr>{% endwith %}
+{% empty %}<tr><td colspan="7"><div class="empty">No payroll yet.</div></td></tr>{% endfor %}</tbody></table></div></div>
+<form method="post" class="card">{% csrf_token %}<div class="card-h"><h3><i class="bi bi-play-circle" style="color:var(--clay)"></i> New payroll</h3></div>
+{% include "partials/form_fields.html" %}
+<p class="tiny muted mt2">Payslips are generated for every current employee: pro-rata for new joiners, LWP from the leave register, PF, monthly TDS from the annual tax projection, gratuity provision and advance instalments.</p>
+<div class="form-actions"><button class="btn primary"><i class="bi bi-lightning"></i>Create &amp; calculate</button></div></form>
+</div>
+{% endblock %}

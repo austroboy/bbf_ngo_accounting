@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Users & access{% endblock %}{% block crumb %}Users &amp; access{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Users &amp; access</h1><p>Create a login for each person and choose their role. Roles decide which menus and actions they get.</p></div>
+<div class="tools"><a class="btn soft" href="{% url 'role_new' %}"><i class="bi bi-shield-plus"></i>New role</a><a class="btn primary" href="{% url 'user_new' %}"><i class="bi bi-person-plus"></i>New user</a></div></div>
+<div class="grid g-73">
+  <div class="card flush"><div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>User</th><th>Role</th><th>Designation</th><th>Last sign-in</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for u in rows %}<tr>
+      <td><div class="flex"><span class="av">{{ u.first_name|default:u.username|slice:":1"|upper }}{{ u.last_name|slice:":1"|upper }}</span><div><b>{{ u.get_full_name|default:u.username }}</b><div class="tiny muted">@{{ u.username }} · {{ u.email }}</div></div></div></td>
+      <td>{% if u.is_superuser %}<span class="badge clay"><i class="bi bi-star-fill"></i>Full admin</span>{% else %}{{ u.profile.role|default:"—" }}{% endif %}</td>
+      <td>{{ u.profile.designation }}</td>
+      <td class="small muted">{{ u.last_login|date:"d M Y, h:i A"|default:"Never" }}</td>
+      <td>{% if u.is_active %}<span class="badge ok">Active</span>{% else %}<span class="badge bad">Disabled</span>{% endif %}</td>
+      <td class="right"><a class="btn sm" href="{% url 'user_edit' u.pk %}"><i class="bi bi-pencil"></i>Edit</a></td>
+    </tr>{% endfor %}</tbody></table></div></div>
+  <div class="card"><div class="card-h"><h3>Roles</h3><span class="sub">permission sets</span></div>
+    {% for r in roles %}<div class="list-row" style="align-items:flex-start">
+      <div class="grow"><a href="{% url 'role_edit' r.pk %}"><b>{{ r.name }}</b></a> <span class="tiny muted">· {{ r.n }} user{{ r.n|pluralize }}</span>
+      <div class="tiny muted">{{ r.description }}</div>
+      <div class="flex wrap mt1" style="gap:5px">{% for c,l,i in r.granted %}<span class="tag"><i class="bi {{ i }}"></i> {{ l }}</span>{% endfor %}</div></div>
+    </div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

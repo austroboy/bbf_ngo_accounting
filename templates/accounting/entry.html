@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{% if kind == 'income' %}Record income{% else %}Record expense{% endif %}{% endblock %}
+{% block crumb %}{% if kind == 'income' %}Record income{% else %}Record expense{% endif %}{% endblock %}
+{% block content %}
+<div class="entry-hero {{ kind }}">
+  <div class="ic"><i class="bi {% if kind == 'income' %}bi-arrow-down-left{% else %}bi-arrow-up-right{% endif %}"></i></div>
+  <div><h1>{% if kind == 'income' %}Money received{% else %}Money paid{% endif %}</h1>
+  <p>{% if kind == 'income' %}Grant, donation, interest, fee… The receipt voucher, journal and ledgers are created for you.{% else %}Programme cost, salary-related payment, rent, purchase… Tax &amp; VAT at source are handled automatically.{% endif %}</p></div>
+  <div style="margin-left:auto" class="tiny">Shortcut <span class="kbd" style="background:rgba(255,255,255,.2);border-color:transparent;color:#fff">Alt + {% if kind == 'income' %}I{% else %}E{% endif %}</span></div>
+</div>
+<div class="grid g-73">
+<form method="post" enctype="multipart/form-data" class="card" id="entryForm">{% csrf_token %}
+  {% include "partials/form_fields.html" %}
+  {% if kind == 'expense' %}
+  <div class="live-box mt2" id="netBox"><div class="flex between"><span>Expense booked</span><b id="nb_g">৳ 0.00</b></div>
+    <div class="flex between"><span>Less AIT deducted (payable to govt.)</span><b id="nb_a">৳ 0.00</b></div>
+    <div class="flex between"><span>Less VDS deducted (payable to govt.)</span><b id="nb_v">৳ 0.00</b></div>
+    <div class="flex between" style="border-top:1px dashed var(--line);padding-top:6px;margin-top:6px"><span><b>Net paid to {% firstof form.party.value "payee" %}</b></span><b id="nb_n" style="color:var(--clay-d);font-size:16px">৳ 0.00</b></div></div>
+  {% endif %}
+  <div class="form-actions">
+    <button class="btn primary lg" name="save"><i class="bi bi-check2-circle"></i>Save voucher</button>
+    <button class="btn soft lg" name="save_new"><i class="bi bi-plus-circle"></i>Save &amp; new</button>
+    <span class="small muted" style="align-self:center">{% if not can.approve and org.require_approval %}<i class="bi bi-hourglass"></i> Will go to an approver before posting.{% else %}<i class="bi bi-lightning"></i> Posts immediately.{% endif %}</span>
+  </div>
+</form>
+<div>
+  <div class="card"><div class="card-h"><h3>What happens in the books</h3></div>
+    <div class="small" id="preview">
+      <table class="tbl compact"><thead><tr><th>Account</th><th class="n">Dr</th><th class="n">Cr</th></tr></thead>
+      <tbody id="pv"><tr><td colspan="3" class="muted">Fill the form to see the journal entry.</td></tr></tbody></table>
+    </div>
+    <p class="tiny muted mt2"><i class="bi bi-info-circle"></i> {% if kind == 'income' %}Choose <b>Restricted</b> when the donor says the money may only be used for a specific project — it will then appear under that project's fund.{% else %}Charge costs to the right <b>project</b> so donor reports and budget-vs-actual stay accurate.{% endif %}</p>
+  </div>
+  <div class="card mt2"><div class="card-h"><h3>Recently entered</h3></div>
+    {% for v in recent %}<a class="list-row" href="{% url 'voucher_detail' v.pk %}" style="color:inherit"><span class="vt">{{ v.number }}</span><div class="grow small">{{ v.narration|truncatechars:34|default:v.party }}<div class="tiny muted">{{ v.date|date:"d M" }}{% if v.project %} · {{ v.project.code }}{% endif %}</div></div><b class="small">{{ v.total|bdt0 }}</b></a>{% empty %}<div class="muted small">Nothing yet.</div>{% endfor %}
+  </div>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  const f=document.getElementById('entryForm'), kind='{{ kind }}';
+  const sel=n=>f.querySelector('[name="'+n+'"]');
+  const txt=s=>s&&s.selectedIndex>0?s.options[s.selectedIndex].text:'';
+  // project → restricted fund & donor
+  const proj=sel('project'), fund=sel('fund_type');
+  proj&&proj.addEventListener('change',()=>{fund.value=proj.value?'RESTRICTED':'UNRESTRICTED'});
+  // money account → payment mode
+  const money=sel(kind==='income'?'received_in':'paid_from'), mode=sel('payment_mode');
+  money&&money.addEventListener('change',()=>{const t=txt(money).toLowerCase(); mode.value=t.includes('cash')?'CASH':t.includes('bkash')?'MFS':'CHEQUE'});
+  function upd(){
+    const amt=parseFloat(sel('amount').value||0), head=txt(sel('head')), m=txt(money);
+    let ait=0,vds=0;
+    if(kind==='expense'){ait=Math.round(amt*(parseFloat(sel('ait_percent').value||0))/100*100)/100;vds=Math.round(amt*(parseFloat(sel('vds_percent').value||0))/100*100)/100;
+      document.getElementById('nb_g').textContent='৳ '+fmtBDT(amt);document.getElementById('nb_a').textContent='৳ '+fmtBDT(ait);
+      document.getElementById('nb_v').textContent='৳ '+fmtBDT(vds);document.getElementById('nb_n').textContent='৳ '+fmtBDT(amt-ait-vds);}
+    if(!amt||!head||!m){return;}
+    const r=(a,d,c)=>`<tr><td>${a}</td><td class="n">${d?fmtBDT(d):''}</td><td class="n">${c?fmtBDT(c):''}</td></tr>`;
+    let h='';
+    if(kind==='income'){h=r(m,amt,0)+r(head,0,amt);}
+    else{h=r(head,amt,0)+r(m,0,amt-ait-vds)+(ait?r('2130 — AIT payable',0,ait):'')+(vds?r('2140 — VDS payable',0,vds):'');}
+    document.getElementById('pv').innerHTML=h+`<tr class="total"><td>Total</td><td class="n">${fmtBDT(amt)}</td><td class="n">${fmtBDT(amt)}</td></tr>`;
+  }
+  f.addEventListener('input',upd);f.addEventListener('change',upd);upd();
+})();
+</script>
+{% endblock %}

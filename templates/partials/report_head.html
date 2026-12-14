@@ -1,0 +1,6 @@
+<div class="report-head">
+  <div class="org">{{ org.name }}</div>
+  <div class="addr">{{ org.address }}{% if org.ngoab_reg_no %} · NGOAB Reg. {{ org.ngoab_reg_no }}{% endif %}</div>
+  <h2>{{ title }}</h2>
+  <div class="per">{% if as_of %}As at {{ as_of|date:"d F Y" }}{% else %}For the period {{ d_from|date:"d F Y" }} to {{ d_to|date:"d F Y" }}{% endif %}</div>
+</div>

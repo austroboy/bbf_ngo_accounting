@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}My profile{% endblock %}{% block crumb %}My profile{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>My profile</h1></div></div>
+<div class="grid g2">
+  <div class="card">
+    <div class="flex"><span class="av lg">{{ request.user.first_name|default:request.user.username|slice:":1"|upper }}</span><div><h2 style="font-size:20px">{{ request.user.get_full_name|default:request.user.username }}</h2><div class="muted">@{{ request.user.username }} · {% if request.user.is_superuser %}Administrator{% else %}{{ request.user.profile.role }}{% endif %}</div></div></div>
+    <h3 class="mt3 mb2" style="font-size:15px">Change password</h3>
+    <form method="post">{% csrf_token %}{% include "partials/form_fields.html" %}<div class="form-actions"><button class="btn primary">Update password</button></div></form>
+  </div>
+  <div class="card"><div class="card-h"><h3>My recent activity</h3></div>
+    {% for l in my_logs %}<div class="list-row"><span class="badge gray">{{ l.get_action_display }}</span><div class="grow small">{{ l.object_repr }}<div class="tiny muted">{{ l.model_name }}</div></div><span class="tiny muted">{{ l.timestamp|timesince }} ago</span></div>{% empty %}<div class="empty">No activity yet.</div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

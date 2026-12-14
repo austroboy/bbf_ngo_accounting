@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Trial balance{% endblock %}{% block crumb %}Trial balance{% endblock %}
+{% block content %}
+{% include "partials/report_filters.html" %}
+{% if balanced %}<div class="note ok mb2 no-print"><i class="bi bi-check-circle"></i>The trial balance agrees — total debits equal total credits.</div>{% else %}<div class="note bad mb2"><i class="bi bi-exclamation-triangle"></i>Trial balance does not agree. Please contact the administrator.</div>{% endif %}
+<div class="report">{% include "partials/report_head.html" %}
+<table class="tbl compact"><thead>
+<tr><th rowspan="2">Code</th><th rowspan="2">Account</th><th colspan="2" class="center">Opening</th><th colspan="2" class="center">During period</th><th colspan="2" class="center">Closing</th></tr>
+<tr><th class="n">Debit</th><th class="n">Credit</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Debit</th><th class="n">Credit</th></tr></thead>
+<tbody>{% for r in rows %}{% ifchanged r.account.type %}<tr class="grp"><td colspan="8">{{ r.account.get_type_display }}</td></tr>{% endifchanged %}
+<tr><td class="small muted">{{ r.account.code }}</td><td>{% if r.virtual %}<i>{{ r.account.name }}</i>{% else %}<a href="{% url 'rpt_ledger_acc' r.account.pk %}?from={{ d_from|date:'Y-m-d' }}&to={{ d_to|date:'Y-m-d' }}" style="color:inherit">{{ r.account.name }}</a>{% endif %}</td>
+<td class="n">{{ r.op_dr|blank_zero }}</td><td class="n">{{ r.op_cr|blank_zero }}</td><td class="n">{{ r.dr|blank_zero }}</td><td class="n">{{ r.cr|blank_zero }}</td><td class="n"><b>{{ r.cl_dr|blank_zero }}</b></td><td class="n"><b>{{ r.cl_cr|blank_zero }}</b></td></tr>{% endfor %}</tbody>
+<tfoot><tr class="grand"><td colspan="2">Total</td><td class="n">{{ tot.op_dr|bdt }}</td><td class="n">{{ tot.op_cr|bdt }}</td><td class="n">{{ tot.dr|bdt }}</td><td class="n">{{ tot.cr|bdt }}</td><td class="n">{{ tot.cl_dr|bdt }}</td><td class="n">{{ tot.cl_cr|bdt }}</td></tr></tfoot></table>
+<div class="sign-row"><div>Prepared by</div><div>Finance Manager</div><div>Executive Director</div></div>
+</div>
+{% endblock %}

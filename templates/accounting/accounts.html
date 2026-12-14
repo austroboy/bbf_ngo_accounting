@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Chart of accounts{% endblock %}{% block crumb %}Chart of accounts{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Chart of accounts</h1><p>Ledgers grouped NGO-style. Click any ledger to open it. Balances are as of today.</p></div>
+<div class="tools">{% if can.masters %}<a class="btn" href="{% url 'opening_balances' %}"><i class="bi bi-flag"></i>Opening balances</a><a class="btn primary" href="{% url 'account_new' %}"><i class="bi bi-plus"></i>New account</a>{% endif %}</div></div>
+<div class="grid g2">
+{% for t,label,groups,orphan in tree %}
+<div class="card flush tree">
+  <div class="t-type"><i class="bi {% if t == 'ASSET' %}bi-safe{% elif t == 'LIABILITY' %}bi-receipt-cutoff{% elif t == 'FUND' %}bi-piggy-bank{% elif t == 'INCOME' %}bi-arrow-down-left-circle{% else %}bi-arrow-up-right-circle{% endif %}" style="color:var(--clay)"></i>{{ label }}</div>
+  {% for g,gt,children in groups %}
+    <div class="t-row lvl1"><span class="code">{{ g.code }}</span>{% if can.masters %}<a href="{% url 'account_edit' g.pk %}" style="color:inherit">{{ g.name }}</a>{% else %}{{ g.name }}{% endif %}<span class="amt">{{ gt|bdt0 }}</span></div>
+    {% for a,bal,subs in children %}
+      <div class="t-row {% if subs != None %}lvl2" style="font-weight:700{% else %}lvl2{% endif %}"><span class="code">{{ a.code }}</span>
+        {% if a.is_group %}{% if can.masters %}<a href="{% url 'account_edit' a.pk %}" style="color:inherit">{{ a.name }}</a>{% else %}{{ a.name }}{% endif %}{% else %}<a href="{% url 'rpt_ledger_acc' a.pk %}">{{ a.name }}</a>{% endif %}
+        {% if a.is_cash %}<span class="badge warn">cash</span>{% endif %}{% if a.is_bank %}<span class="badge info">bank</span>{% endif %}{% if not a.active %}<span class="badge gray">inactive</span>{% endif %}
+        <span class="amt {% if bal < 0 %}neg{% endif %}">{{ bal|bdt0 }}</span>
+        {% if can.masters and not a.is_group %}<a class="iconbtn" style="width:26px;height:26px" href="{% url 'account_edit' a.pk %}"><i class="bi bi-pencil small"></i></a>{% endif %}
+      </div>
+      {% for s,sb in subs %}<div class="t-row lvl3"><span class="code">{{ s.code }}</span><a href="{% url 'rpt_ledger_acc' s.pk %}">{{ s.name }}</a>{% if s.is_cash %}<span class="badge warn">cash</span>{% endif %}{% if s.is_bank %}<span class="badge info">bank</span>{% endif %}<span class="amt {% if sb < 0 %}neg{% endif %}">{{ sb|bdt0 }}</span>{% if can.masters %}<a class="iconbtn" style="width:26px;height:26px" href="{% url 'account_edit' s.pk %}"><i class="bi bi-pencil small"></i></a>{% endif %}</div>{% endfor %}
+    {% endfor %}
+    {% if can.masters %}<div class="t-row lvl2"><a class="small" href="{% url 'account_new' %}?parent={{ g.pk }}&type={{ t }}"><i class="bi bi-plus"></i> add ledger under {{ g.name }}</a></div>{% endif %}
+  {% endfor %}
+  {% for a,bal,_ in orphan %}<div class="t-row lvl1"><span class="code">{{ a.code }}</span><a href="{% url 'rpt_ledger_acc' a.pk %}">{{ a.name }}</a><span class="amt">{{ bal|bdt0 }}</span></div>{% endfor %}
+</div>
+{% endfor %}
+</div>
+{% endblock %}

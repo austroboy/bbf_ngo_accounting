@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Vouchers{% endblock %}{% block crumb %}All vouchers{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Vouchers</h1><p>Every transaction with its full trail. Click a row to view, print, approve or void.</p></div>
+<div class="tools">{% if can.journal %}<a class="btn" href="{% url 'journal_new' %}"><i class="bi bi-journal-plus"></i>Journal</a>{% endif %}{% if can.entry %}<a class="btn sage" href="{% url 'income_new' %}"><i class="bi bi-plus"></i>Income</a><a class="btn primary" href="{% url 'expense_new' %}"><i class="bi bi-plus"></i>Expense</a>{% endif %}</div></div>
+<form class="filters" method="get">
+  <div class="field"><label>From</label><input type="date" class="inp" name="from" value="{{ d_from|date:'Y-m-d' }}"></div>
+  <div class="field"><label>To</label><input type="date" class="inp" name="to" value="{{ d_to|date:'Y-m-d' }}"></div>
+  <div class="field"><label>Type</label><select name="type" class="inp"><option value="">All</option>{% for k,v in types %}<option value="{{ k }}" {% if request.GET.type == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Status</label><select name="status" class="inp"><option value="">All</option>{% for k,v in statuses %}<option value="{{ k }}" {% if request.GET.status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Project</label><select name="project" class="inp"><option value="">All</option>{% for p in projects %}<option value="{{ p.pk }}" {% if request.GET.project == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.code }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Entered by</label><select name="user" class="inp"><option value="">Anyone</option>{% for u in users %}<option {% if request.GET.user == u.username %}selected{% endif %}>{{ u.username }}</option>{% endfor %}</select></div>
+  <div class="field" style="flex:1;min-width:200px"><label>Search</label><input class="inp" name="q" value="{{ request.GET.q }}" placeholder="voucher no., party, cheque, narration"></div>
+  <button class="btn primary"><i class="bi bi-search"></i></button>
+</form>
+<div class="card flush"><div class="tbl-wrap"><table class="tbl">
+<thead><tr><th>Date</th><th>Voucher</th><th>Particulars</th><th>Head</th><th>Project</th><th>Entered by</th><th>Status</th><th class="n">Amount (৳)</th></tr></thead>
+<tbody>{% for v in page %}<tr class="{% if v.status == 'VOID' %}void{% endif %}" onclick="location.href='{% url 'voucher_detail' v.pk %}'" style="cursor:pointer">
+<td class="nowrap">{{ v.date|date:"d M Y" }}</td>
+<td><span class="vt">{{ v.number }}</span><div class="tiny muted">{{ v.get_type_display }}</div></td>
+<td>{{ v.narration|truncatechars:56 }}<div class="tiny muted">{{ v.party }}{% if v.reference %} · {{ v.reference }}{% endif %}</div></td>
+<td class="small">{{ v.headline_account.name|default:"" }}</td>
+<td>{% if v.project %}<span class="tag">{{ v.project.code }}</span>{% endif %}</td>
+<td class="small">{{ v.created_by.username }}<div class="tiny muted">{{ v.created_at|date:"d M, h:i A" }}</div></td>
+<td><span class="badge {{ v.status_class }}">{{ v.get_status_display }}</span></td>
+<td class="n"><b>{{ v.total|bdt }}</b></td></tr>
+{% empty %}<tr><td colspan="8"><div class="empty"><i class="bi bi-receipt"></i>No vouchers match these filters.</div></td></tr>{% endfor %}</tbody>
+<tfoot><tr class="total"><td colspan="7">Total of non-void vouchers in this filter</td><td class="n">{{ total|bdt }}</td></tr></tfoot></table></div></div>
+<div class="flex mt2">{% if page.has_previous %}<a class="btn sm" href="?{% qs page=page.previous_page_number %}">← Previous</a>{% endif %}<span class="small muted">Page {{ page.number }} of {{ page.paginator.num_pages }} · {{ page.paginator.count }} vouchers</span>{% if page.has_next %}<a class="btn sm" href="?{% qs page=page.next_page_number %}">Next →</a>{% endif %}</div>
+{% endblock %}

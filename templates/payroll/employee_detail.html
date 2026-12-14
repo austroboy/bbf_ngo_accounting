@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ e.name }}{% endblock %}{% block crumb %}{{ e.name }}{% endblock %}
+{% block content %}
+<div class="card mb2" style="background:linear-gradient(120deg,var(--card),var(--clay-xl))">
+  <div class="flex wrap" style="gap:18px"><span class="av lg" style="background:{{ e.photo_color }}">{{ e.initials }}</span>
+    <div class="grow"><h1 style="font-size:24px">{{ e.name }} {% if e.name_bn %}<span class="muted" style="font-weight:500;font-size:18px">· {{ e.name_bn }}</span>{% endif %}</h1>
+      <div class="muted">{{ e.designation|default:"" }} · {{ e.department|default:"" }} · {{ e.employee_id }}</div>
+      <div class="flex mt1 wrap"><span class="badge {% if e.status == 'ACTIVE' %}ok{% elif e.status == 'PROBATION' %}warn{% else %}gray{% endif %}">{{ e.get_status_display }}</span><span class="badge gray">{{ e.get_employment_type_display }}</span>{% if e.project %}<span class="badge clay">{{ e.project.code }}</span>{% else %}<span class="badge gray">Core</span>{% endif %}<span class="tiny muted">Joined {{ e.joining_date|date:"d M Y" }} · {{ e.joining_date|timesince }}</span></div></div>
+    <a class="btn" href="{% url 'employee_edit' e.pk %}"><i class="bi bi-pencil"></i>Edit</a></div>
+</div>
+<div class="grid g3">
+  <div class="card"><div class="card-h"><h3>Monthly salary</h3></div>
+    <div class="stat-line"><span>Basic</span><b>{{ e.basic_salary|bdt0 }}</b></div><div class="stat-line"><span>House rent</span><b>{{ e.house_rent|bdt0 }}</b></div>
+    <div class="stat-line"><span>Medical</span><b>{{ e.medical_allowance|bdt0 }}</b></div><div class="stat-line"><span>Conveyance</span><b>{{ e.conveyance_allowance|bdt0 }}</b></div>
+    <div class="stat-line"><span>Other</span><b>{{ e.other_allowance|bdt0 }}</b></div><div class="stat-line" style="font-size:15px"><span><b>Gross</b></span><b style="color:var(--clay-d)">৳ {{ e.gross|bdt0 }}</b></div>
+    <div class="stat-line"><span class="muted">Employer PF / month</span><b>{{ pf_er_month|bdt0 }}</b></div></div>
+  <div class="card"><div class="card-h"><h3>Income tax projection</h3><span class="sub">{{ e.get_tax_category_display }}</span></div>
+    <div class="stat-line"><span>Annual salary income</span><b>{{ tax.total_income|bdt0 }}</b></div>
+    <div class="stat-line"><span class="muted">incl. bonus {{ tax.bonus|bdt0 }} + employer PF {{ tax.pf_employer|bdt0 }}</span><span></span></div>
+    <div class="stat-line"><span>Less exemption (⅓ or 5 lakh)</span><b>({{ tax.exemption|bdt0 }})</b></div>
+    <div class="stat-line"><span>Taxable income</span><b>{{ tax.taxable|bdt0 }}</b></div>
+    {% for label,part,rate,t in tax.steps %}<div class="stat-line tiny"><span>{{ label }} @ {{ rate|floatformat:0 }}%</span><span>{{ t|bdt0 }}</span></div>{% endfor %}
+    <div class="stat-line"><span>Investment rebate</span><b>({{ tax.rebate|bdt0 }})</b></div>
+    <div class="stat-line" style="font-size:15px"><span><b>Annual tax</b></span><b style="color:var(--clay-d)">৳ {{ tax.net_tax|bdt0 }}</b></div>
+    <div class="stat-line"><span>Monthly TDS</span><b>৳ {{ tax.monthly_tds|bdt0 }}</b></div></div>
+  <div class="card"><div class="card-h"><h3>Benefits &amp; leave</h3></div>
+    <div class="stat-line"><span>PF — own contribution</span><b>{{ pf_own|bdt0 }}</b></div><div class="stat-line"><span>PF — organisation</span><b>{{ pf_org|bdt0 }}</b></div>
+    <div class="stat-line"><span>Gratuity accrued</span><b>{{ gratuity|bdt0 }}</b></div><div class="stat-line"><span>Advance outstanding</span><b>{{ e.advance_balance|bdt0 }}</b></div>
+    <h4 class="mt2 mb2 small muted">LEAVE {{ today|date:"Y" }}</h4>
+    {% for l in leave %}<div class="mb2"><div class="flex between small"><span>{{ l.label }}</span><span><b>{{ l.left }}</b> of {{ l.ent }} left</span></div><div class="bar sage mt1"><span style="width:{% widthratio l.taken l.ent 100 %}%"></span></div></div>{% endfor %}</div>
+</div>
+<div class="grid g-64 mt2">
+<div class="card flush"><div class="card-h" style="padding:18px 20px 0"><h3>Payslips</h3></div><div class="tbl-wrap"><table class="tbl compact">
+<thead><tr><th>Period</th><th>Type</th><th class="n">Gross</th><th class="n">PF</th><th class="n">Tax</th><th class="n">Net</th><th></th></tr></thead>
+<tbody>{% for p in slips %}<tr><td>{{ p.run.period_label }}</td><td class="small">{{ p.run.title|default:p.run.get_run_type_display }}</td><td class="n">{{ p.gross|bdt0 }}</td><td class="n">{{ p.pf_employee|bdt0 }}</td><td class="n">{{ p.tax|bdt0 }}</td><td class="n"><b>{{ p.net_pay|bdt0 }}</b></td><td><a class="btn sm" href="{% url 'payslip' p.pk %}">Slip</a></td></tr>{% empty %}<tr><td colspan="7" class="muted center">No payslips yet.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card"><div class="card-h"><h3>Contact &amp; bank</h3></div>
+  <div class="stat-line"><span>Phone</span><b>{{ e.phone }}</b></div><div class="stat-line"><span>Email</span><b>{{ e.email }}</b></div><div class="stat-line"><span>NID</span><b>{{ e.nid }}</b></div><div class="stat-line"><span>e-TIN</span><b>{{ e.tin }}</b></div>
+  <div class="stat-line"><span>Paid by</span><b>{{ e.get_payment_method_display }}</b></div><div class="stat-line"><span>Bank</span><b>{{ e.bank_name }}</b></div><div class="stat-line"><span>Account</span><b>{{ e.bank_account_no }}</b></div>
+  {% if advances %}<h4 class="mt2 mb2 small muted">ADVANCES</h4>{% for a in advances %}<div class="stat-line"><span>{{ a.date|date:"d M Y" }} · {{ a.purpose }}</span><b>{{ a.balance|bdt0 }} / {{ a.amount|bdt0 }}</b></div>{% endfor %}{% endif %}
+</div></div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Bank advice{% endblock %}{% block crumb %}Bank advice{% endblock %}
+{% block content %}
+<div class="ph no-print"><div><h1>Salary bank advice</h1><p>{{ run }}</p></div><div class="tools"><a class="btn" href="?export=xlsx"><i class="bi bi-file-earmark-excel"></i>Excel for bank</a><button class="btn primary" onclick="window.print()"><i class="bi bi-printer"></i>Print</button></div></div>
+<div class="report">
+  <div class="small">Date: {{ today|date:"d F Y" }}</div>
+  <p class="small">To<br>The Manager<br>__________________ Bank, ____________ Branch</p>
+  <p class="small"><b>Subject: Transfer of {{ run.get_run_type_display|lower }} for {{ run.period_label }}{% if run.title %} ({{ run.title }}){% endif %}.</b></p>
+  <p class="small">Dear Sir / Madam, please debit our account and credit the following employee accounts with the amounts shown.</p>
+  {% for method,ps in groups.items %}
+  <h3 class="mt2 mb2" style="font-size:14px">{{ method }}</h3>
+  <table class="tbl compact"><thead><tr><th>SL</th><th>Employee</th><th>Bank / branch</th><th>Account no.</th><th class="n">Amount (৳)</th></tr></thead><tbody>
+  {% for p in ps %}<tr><td>{{ forloop.counter }}</td><td>{{ p.employee.name }} <span class="tiny muted">{{ p.employee.employee_id }}</span></td><td class="small">{{ p.employee.bank_name }} {{ p.employee.bank_branch }}</td><td>{{ p.employee.bank_account_no }}</td><td class="n">{{ p.net_pay|bdt }}</td></tr>{% endfor %}</tbody></table>
+  {% endfor %}
+  <p class="small mt2"><b>Total: ৳ {{ tot.net_pay|bdt }}</b> ({{ tot.net_pay|amount_words }})</p>
+  <div class="sign-row"><div>Finance Manager</div><div>Executive Director</div><div>Authorised signatory</div></div>
+</div>
+{% endblock %}

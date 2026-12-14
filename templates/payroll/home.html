@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}HR overview{% endblock %}{% block crumb %}People &amp; payroll{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>People &amp; payroll</h1><p>FY {{ fy.label }} · salary, PF, tax, bonus and gratuity in one place.</p></div>
+<div class="tools"><a class="btn" href="{% url 'employee_new' %}"><i class="bi bi-person-plus"></i>Add employee</a><a class="btn primary" href="{% url 'runs' %}"><i class="bi bi-play-circle"></i>Run payroll</a></div></div>
+<div class="grid g4">
+  <div class="card kpi t-sage"><div class="ic"><i class="bi bi-people"></i></div><div class="lbl">Active staff</div><div class="val">{{ active }}</div><div class="foot">{{ gender.F|default:0 }} women · {{ gender.M|default:0 }} men</div></div>
+  <div class="card kpi t-clay"><div class="ic"><i class="bi bi-cash"></i></div><div class="lbl">Monthly gross payroll</div><div class="val"><small>৳</small>{{ monthly_cost|bdt0 }}</div></div>
+  <div class="card kpi t-gold"><div class="ic"><i class="bi bi-piggy-bank"></i></div><div class="lbl">PF contributed this FY</div><div class="val"><small>৳</small>{{ ytd.pf|bdt0 }}</div><div class="foot">+ org ৳{{ ytd.pfe|bdt0 }}</div></div>
+  <div class="card kpi t-sky"><div class="ic"><i class="bi bi-percent"></i></div><div class="lbl">Tax deducted (TDS) this FY</div><div class="val"><small>৳</small>{{ ytd.t|bdt0 }}</div><div class="foot">Advances outstanding ৳{{ adv_out|bdt0 }}</div></div>
+</div>
+<div class="grid g-73 mt2">
+  <div class="card"><div class="card-h"><h3>Monthly payroll cost</h3><span class="sub">gross, net pay, employer PF &amp; TDS</span></div><div class="chart-box lg"><canvas id="pc"></canvas></div></div>
+  <div class="card"><div class="card-h"><h3>Staff by project</h3></div><div class="chart-box sm"><canvas id="pp"></canvas></div>
+    {% for p in by_proj %}<div class="stat-line"><span>{{ p.name }} <span class="tiny muted">· {{ p.n }} staff</span></span><b>৳{{ p.cost|short_bdt }}</b></div>{% endfor %}</div>
+</div>
+<div class="grid g2 mt2">
+  <div class="card"><div class="card-h"><h3>Recent payroll runs</h3><div class="tools"><a class="btn sm" href="{% url 'runs' %}">All runs</a></div></div>
+    {% for r in runs %}<a class="list-row" href="{% url 'run_detail' r.pk %}" style="color:inherit"><span class="tile ic" style="width:38px;height:38px;padding:0;border:0;background:{% if r.run_type == 'BONUS' %}var(--gold-l);color:var(--gold){% else %}var(--clay-l);color:var(--clay-d){% endif %}"><i class="bi {% if r.run_type == 'BONUS' %}bi-gift{% else %}bi-wallet2{% endif %}"></i></span>
+      <div class="grow"><b class="small">{{ r.period_label }}</b> <span class="tiny muted">{{ r.title|default:r.get_run_type_display }}</span></div><span class="badge {% if r.status == 'PAID' %}ok{% elif r.status == 'POSTED' %}info{% else %}warn{% endif %}">{{ r.get_status_display }}</span></a>{% empty %}<div class="empty">No payroll yet.</div>{% endfor %}</div>
+  <div class="card"><div class="card-h"><h3>On leave today</h3></div>
+    {% for l in on_leave %}<div class="list-row"><span class="av" style="background:{{ l.employee.photo_color }}">{{ l.employee.initials }}</span><div class="grow small"><b>{{ l.employee.name }}</b><div class="tiny muted">{{ l.get_leave_type_display }} · until {{ l.end_date|date:"d M" }}</div></div></div>{% empty %}<div class="empty"><i class="bi bi-sun"></i>Everyone is in today.</div>{% endfor %}
+    <h3 class="mt3 mb2" style="font-size:15px">Departments</h3>
+    {% for d in by_dept %}<div class="stat-line"><span>{{ d.department__name|default:"—" }}</span><b>{{ d.n }}</b></div>{% endfor %}</div>
+</div>
+{{ months|json_script:"m" }}{{ by_proj|json_script:"bp" }}
+{% endblock %}
+{% block scripts %}<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script><script>
+chartDefaults();const M=JSON.parse(document.getElementById('m').textContent),BP=JSON.parse(document.getElementById('bp').textContent);
+new Chart(document.getElementById('pc'),{type:'bar',data:{labels:M.map(x=>x.label),datasets:[
+ {label:'Gross',data:M.map(x=>x.gross),backgroundColor:'#C2683F',borderRadius:6,maxBarThickness:22},
+ {label:'Net pay',data:M.map(x=>x.net),backgroundColor:'#5E8C6A',borderRadius:6,maxBarThickness:22},
+ {type:'line',label:'Employer PF',data:M.map(x=>x.pf),borderColor:'#C98E22',tension:.3,pointRadius:2},
+ {type:'line',label:'TDS',data:M.map(x=>x.tax),borderColor:'#4F7CA3',tension:.3,pointRadius:2}]},
+ options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},scales:{y:{ticks:{callback:v=>'৳'+shortBDT(v)}},x:{grid:{display:false}}}}});
+new Chart(document.getElementById('pp'),{type:'doughnut',data:{labels:BP.map(x=>x.name),datasets:[{data:BP.map(x=>x.n),backgroundColor:PALETTE,borderWidth:3,borderColor:'#FFFDFA'}]},
+ options:{maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'right'},tooltip:{callbacks:{label:c=>' '+c.label+': '+c.parsed+' staff'}}}}});
+</script>{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Report centre{% endblock %}{% block crumb %}Report centre{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Report centre</h1><p>All reports are generated live from approved vouchers. Each can be filtered, printed / saved as PDF, or exported to Excel.</p></div></div>
+<h3 class="mb2" style="font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em">Financial statements</h3>
+<div class="grid g3">
+  <a class="tile" href="{% url 'rpt_ie' %}"><span class="ic" style="background:var(--sage-l);color:var(--sage)"><i class="bi bi-graph-up-arrow"></i></span><div><b>Income &amp; Expenditure</b><span>Statement of activities with unrestricted / restricted columns and prior-year comparison.</span></div></a>
+  <a class="tile" href="{% url 'rpt_bs' %}"><span class="ic" style="background:var(--sky-l);color:var(--sky)"><i class="bi bi-bank"></i></span><div><b>Balance Sheet</b><span>Statement of financial position — assets, liabilities and fund balances.</span></div></a>
+  <a class="tile" href="{% url 'rpt_rp' %}"><span class="ic" style="background:var(--gold-l);color:var(--gold)"><i class="bi bi-cash-stack"></i></span><div><b>Receipts &amp; Payments</b><span>Cash-basis account required by the NGO Affairs Bureau and donors.</span></div></a>
+  <a class="tile" href="{% url 'rpt_tb' %}"><span class="ic" style="background:var(--clay-l);color:var(--clay-d)"><i class="bi bi-list-columns-reverse"></i></span><div><b>Trial Balance</b><span>Opening, movement and closing for every ledger — always balanced.</span></div></a>
+  <a class="tile" href="{% url 'rpt_funds' %}"><span class="ic" style="background:var(--rose-l);color:var(--rose)"><i class="bi bi-piggy-bank"></i></span><div><b>Changes in Fund Balances</b><span>How restricted and unrestricted funds moved during the period.</span></div></a>
+</div>
+<h3 class="mb2 mt3" style="font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em">Books of account</h3>
+<div class="grid g3">
+  <a class="tile" href="{% url 'rpt_journal' %}"><span class="ic" style="background:var(--clay-l);color:var(--clay-d)"><i class="bi bi-journal-text"></i></span><div><b>Journal / Day Book</b><span>Every voucher with its debit and credit lines, date-wise.</span></div></a>
+  <a class="tile" href="{% url 'rpt_ledger' %}"><span class="ic" style="background:var(--sky-l);color:var(--sky)"><i class="bi bi-book"></i></span><div><b>General Ledger</b><span>Any account with running balance and contra accounts.</span></div></a>
+  <a class="tile" href="{% url 'rpt_cash' %}"><span class="ic" style="background:var(--gold-l);color:var(--gold)"><i class="bi bi-wallet2"></i></span><div><b>Cash Book</b><span>Cash in hand and petty cash, receipts and payments.</span></div></a>
+  <a class="tile" href="{% url 'rpt_bank' %}"><span class="ic" style="background:var(--sage-l);color:var(--sage)"><i class="bi bi-bank2"></i></span><div><b>Bank Book</b><span>Each bank and mobile-banking account with cheque / trx references.</span></div></a>
+  <a class="tile" href="{% url 'voucher_list' %}"><span class="ic" style="background:#EEE6F1;color:var(--plum)"><i class="bi bi-receipt"></i></span><div><b>Voucher register</b><span>Search and filter vouchers by type, project, user or status.</span></div></a>
+</div>
+<h3 class="mb2 mt3" style="font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em">Donor &amp; project reporting</h3>
+<div class="grid g3">
+  <a class="tile" href="{% url 'rpt_projects' %}"><span class="ic" style="background:var(--clay-l);color:var(--clay-d)"><i class="bi bi-kanban"></i></span><div><b>Project-wise fund statement</b><span>Opening fund, received, spent and closing balance per project.</span></div></a>
+  <a class="tile" href="{% url 'rpt_donors' %}"><span class="ic" style="background:var(--rose-l);color:var(--rose)"><i class="bi bi-heart"></i></span><div><b>Donor-wise statement</b><span>Grants received and utilised per donor, with receipt list.</span></div></a>
+  <a class="tile" href="{% url 'budgets' %}"><span class="ic" style="background:var(--sky-l);color:var(--sky)"><i class="bi bi-bullseye"></i></span><div><b>Budget vs actual</b><span>Variance analysis per budget line and project.</span></div></a>
+</div>
+{% if can.payroll %}
+<h3 class="mb2 mt3" style="font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em">Payroll</h3>
+<div class="grid g3">
+  <a class="tile" href="{% url 'runs' %}"><span class="ic" style="background:var(--gold-l);color:var(--gold)"><i class="bi bi-wallet2"></i></span><div><b>Salary register &amp; payslips</b><span>Per payroll run, with bank advice sheet.</span></div></a>
+  <a class="tile" href="{% url 'pf_statement' %}"><span class="ic" style="background:var(--sage-l);color:var(--sage)"><i class="bi bi-piggy-bank"></i></span><div><b>Provident fund statement</b><span>Own + organisation contributions per employee.</span></div></a>
+  <a class="tile" href="{% url 'tax_report' %}"><span class="ic" style="background:var(--clay-l);color:var(--clay-d)"><i class="bi bi-percent"></i></span><div><b>Salary TDS report</b><span>Projected annual tax vs deducted, per employee.</span></div></a>
+</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,6 @@
+<div class="field{% if f.field.widget.input_type == 'checkbox' %} check{% endif %}{% if full or f.field.widget.attrs.rows %} full{% endif %}" id="wrap_{{ f.name }}">
+  <label for="{{ f.id_for_label }}">{{ f.label }}{% if f.field.required and f.field.widget.input_type != 'checkbox' %} <span style="color:var(--clay)">*</span>{% endif %}</label>
+  {{ f }}
+  {% if f.help_text %}<span class="help">{{ f.help_text }}</span>{% endif %}
+  {% for e in f.errors %}<span class="err">{{ e }}</span>{% endfor %}
+</div>

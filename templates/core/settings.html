@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}{% block crumb %}Organization settings{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Organization settings</h1><p>Profile shown on reports, financial year, period lock and approval policy.</p></div></div>
+<div class="grid g-73">
+<form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
+  {% include "partials/form_fields.html" %}
+  <div class="form-actions"><button class="btn primary"><i class="bi bi-check2"></i>Save settings</button></div>
+</form>
+<div>
+  <div class="card"><div class="card-h"><h3><i class="bi bi-lock" style="color:var(--clay)"></i> Year-end closing</h3></div>
+  <p class="small muted">After the audit is complete, set <b>Books locked up to</b> to the last day of the year (e.g. 30 June). Nobody — not even admins — can then add, edit or void entries in that period. Income &amp; expenditure accounts roll into the accumulated fund automatically at year end.</p></div>
+  <div class="card mt2"><div class="card-h"><h3><i class="bi bi-diagram-3" style="color:var(--clay)"></i> Going live</h3></div>
+  <p class="small muted">1. Reset demo data below. 2. Check the chart of accounts. 3. Enter <a href="{% url 'opening_balances' %}">opening balances</a>. 4. Add donors, projects, employees. 5. Create user logins.</p></div>
+  {% if request.user.is_superuser %}
+  <form method="post" action="{% url 'reset_data' %}" class="card mt2" style="border-color:#EBC8D1">{% csrf_token %}
+    <div class="card-h"><h3 class="neg"><i class="bi bi-exclamation-octagon"></i> Reset data</h3></div>
+    <p class="small muted">Deletes all vouchers, payroll runs, advances, leave and budgets. Chart of accounts, users and settings are kept.</p>
+    <label class="field check"><input type="checkbox" name="masters" class="chk"><label>Also delete donors, projects &amp; employees</label></label>
+    <div class="field mt2"><label>Type <span class="kbd">DELETE ALL</span> to confirm</label><input class="inp" name="confirm" autocomplete="off"></div>
+    <button class="btn danger mt2"><i class="bi bi-trash"></i>Reset</button>
+  </form>{% endif %}
+</div></div>
+{% endblock %}

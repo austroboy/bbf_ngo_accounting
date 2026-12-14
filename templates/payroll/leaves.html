@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Leave{% endblock %}{% block crumb %}Leave{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Leave register</h1><p>Leave without pay (LWP) is deducted automatically in that month's payroll.</p></div></div>
+<div class="grid g-64">
+<div class="card flush"><div class="tbl-wrap"><table class="tbl compact">
+<thead><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th class="n">Days</th><th>Reason</th><th></th></tr></thead>
+<tbody>{% for l in rows %}<tr><td><a href="{% url 'employee_detail' l.employee.pk %}">{{ l.employee.name }}</a></td><td><span class="badge {% if l.leave_type == 'LWP' %}bad{% elif l.leave_type == 'SICK' %}info{% else %}gray{% endif %}">{{ l.get_leave_type_display }}</span></td>
+<td class="small">{{ l.start_date|date:"d M Y" }}</td><td class="small">{{ l.end_date|date:"d M Y" }}</td><td class="n">{{ l.days }}</td><td class="small">{{ l.reason }}</td>
+<td><form method="post" action="{% url 'leave_delete' l.pk %}">{% csrf_token %}<button class="iconbtn" onclick="return confirm('Remove?')"><i class="bi bi-x"></i></button></form></td></tr>
+{% empty %}<tr><td colspan="7"><div class="empty">No leave recorded.</div></td></tr>{% endfor %}</tbody></table></div></div>
+<form method="post" class="card">{% csrf_token %}<div class="card-h"><h3>Record leave</h3></div>{% include "partials/form_fields.html" %}
+<div class="form-actions"><button class="btn primary"><i class="bi bi-check2"></i>Save</button></div></form>
+</div>
+{% endblock %}

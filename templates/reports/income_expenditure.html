@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Income & expenditure{% endblock %}{% block crumb %}Income &amp; expenditure{% endblock %}
+{% block content %}
+{% include "partials/report_filters.html" with show_project=1 show_donor=1 %}
+<div class="grid g3 mb2 no-print">
+  <div class="card kpi t-sage"><div class="lbl">Total income</div><div class="val"><small>৳</small>{{ data.income_total.T|bdt0 }}</div></div>
+  <div class="card kpi t-clay"><div class="lbl">Total expenditure</div><div class="val"><small>৳</small>{{ data.expense_total.T|bdt0 }}</div></div>
+  <div class="card kpi {% if data.surplus.T >= 0 %}t-sky{% else %}t-rose{% endif %}"><div class="lbl">Surplus / (deficit)</div><div class="val"><small>৳</small>{{ data.surplus.T|bdt0 }}</div></div>
+</div>
+<div class="report">{% include "partials/report_head.html" %}
+<table class="tbl compact"><thead><tr><th>Particulars</th><th class="n">Unrestricted</th><th class="n">Restricted</th><th class="n">Total</th><th class="n">Previous year</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="5" style="font-size:14px">INCOME</td></tr>
+{% for g,gd in data.income.items %}<tr class="sub"><td>{{ g.name|default:"Other" }}</td><td class="n">{{ gd.U|bdt }}</td><td class="n">{{ gd.R|bdt }}</td><td class="n">{{ gd.T|bdt }}</td><td></td></tr>
+{% for r in gd.rows %}<tr><td class="ind"><a href="{% url 'rpt_ledger_acc' r.account.pk %}?from={{ d_from|date:'Y-m-d' }}&to={{ d_to|date:'Y-m-d' }}" style="color:inherit">{{ r.account.name }}</a></td><td class="n">{{ r.U|blank_zero }}</td><td class="n">{{ r.R|blank_zero }}</td><td class="n">{{ r.T|bdt }}</td><td class="n muted">{{ prev_map|get_item:r.account.id|blank_zero }}</td></tr>{% endfor %}{% endfor %}
+<tr class="total"><td>Total income (A)</td><td class="n">{{ data.income_total.U|bdt }}</td><td class="n">{{ data.income_total.R|bdt }}</td><td class="n">{{ data.income_total.T|bdt }}</td><td class="n">{{ prev.income_total.T|bdt }}</td></tr>
+<tr><td colspan="5" style="border:0;height:10px"></td></tr>
+<tr class="grp"><td colspan="5" style="font-size:14px">EXPENDITURE</td></tr>
+{% for g,gd in data.expense.items %}<tr class="sub"><td>{{ g.name|default:"Other" }}</td><td class="n">{{ gd.U|bdt }}</td><td class="n">{{ gd.R|bdt }}</td><td class="n">{{ gd.T|bdt }}</td><td></td></tr>
+{% for r in gd.rows %}<tr><td class="ind"><a href="{% url 'rpt_ledger_acc' r.account.pk %}?from={{ d_from|date:'Y-m-d' }}&to={{ d_to|date:'Y-m-d' }}" style="color:inherit">{{ r.account.name }}</a></td><td class="n">{{ r.U|blank_zero }}</td><td class="n">{{ r.R|blank_zero }}</td><td class="n">{{ r.T|bdt }}</td><td class="n muted">{{ prev_map|get_item:r.account.id|blank_zero }}</td></tr>{% endfor %}{% endfor %}
+<tr class="total"><td>Total expenditure (B)</td><td class="n">{{ data.expense_total.U|bdt }}</td><td class="n">{{ data.expense_total.R|bdt }}</td><td class="n">{{ data.expense_total.T|bdt }}</td><td class="n">{{ prev.expense_total.T|bdt }}</td></tr>
+</tbody>
+<tfoot><tr class="grand"><td>Surplus / (deficit) for the period (A − B)</td><td class="n">{{ data.surplus.U|bdt }}</td><td class="n">{{ data.surplus.R|bdt }}</td><td class="n">{{ data.surplus.T|bdt }}</td><td class="n">{{ prev.surplus.T|bdt }}</td></tr></tfoot></table>
+<p class="tiny muted mt2">Restricted = donor / project funds that can only be used for the agreed purpose. A restricted surplus is unspent grant carried forward in the project's fund.</p>
+<div class="sign-row"><div>Finance Manager</div><div>Executive Director</div><div>Treasurer / Chairperson</div></div>
+</div>
+{% endblock %}

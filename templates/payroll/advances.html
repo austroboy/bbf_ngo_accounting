@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Staff advances{% endblock %}{% block crumb %}Staff advances{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Staff advances &amp; loans</h1><p>Paying an advance creates a payment voucher; instalments are recovered automatically from salary.</p></div></div>
+<div class="grid g-64">
+<div class="card flush"><div class="tbl-wrap"><table class="tbl">
+<thead><tr><th>Date</th><th>Employee</th><th>Purpose</th><th class="n">Amount</th><th class="n">Instalment</th><th class="n">Recovered</th><th class="n">Balance</th><th>Status</th></tr></thead>
+<tbody>{% for a in rows %}<tr><td class="small">{{ a.date|date:"d M Y" }}</td><td><a href="{% url 'employee_detail' a.employee.pk %}">{{ a.employee.name }}</a>{% if a.voucher %}<div><a class="vt tiny" href="{% url 'voucher_detail' a.voucher.pk %}">{{ a.voucher.number }}</a></div>{% endif %}</td><td class="small">{{ a.purpose }}</td>
+<td class="n">{{ a.amount|bdt0 }}</td><td class="n">{{ a.monthly_installment|bdt0 }}</td><td class="n">{{ a.recovered|bdt0 }}</td><td class="n"><b>{{ a.balance|bdt0 }}</b></td><td><span class="badge {% if a.status == 'ACTIVE' %}warn{% else %}ok{% endif %}">{{ a.get_status_display }}</span></td></tr>
+{% empty %}<tr><td colspan="8"><div class="empty">No advances.</div></td></tr>{% endfor %}</tbody>
+<tfoot><tr class="total"><td colspan="6">Outstanding</td><td class="n">{{ outstanding|bdt0 }}</td><td></td></tr></tfoot></table></div></div>
+<form method="post" class="card">{% csrf_token %}<div class="card-h"><h3>Give an advance</h3></div>{% include "partials/form_fields.html" %}
+<div class="form-actions"><button class="btn primary"><i class="bi bi-cash-coin"></i>Pay advance</button></div></form>
+</div>
+{% endblock %}

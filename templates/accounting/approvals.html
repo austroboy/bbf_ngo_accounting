@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Approvals{% endblock %}{% block crumb %}Approvals{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Waiting for approval</h1><p>Maker–checker control: entries made by data-entry staff are posted only after you approve them.</p></div></div>
+<form method="post">{% csrf_token %}
+<div class="card flush"><div class="tbl-wrap"><table class="tbl">
+<thead><tr><th><input type="checkbox" class="chk" onclick="document.querySelectorAll('.pick').forEach(c=>c.checked=this.checked)"></th><th>Date</th><th>Voucher</th><th>Entry</th><th>Entered by</th><th class="n">Amount (৳)</th><th></th></tr></thead>
+<tbody>{% for v in rows %}<tr>
+<td><input type="checkbox" class="chk pick" name="ids" value="{{ v.pk }}"></td>
+<td>{{ v.date|date:"d M Y" }}</td><td><span class="vt">{{ v.number }}</span></td>
+<td>{{ v.narration }}<div class="tiny muted">{% for l in v.lines.all %}{{ l.account.name }} {% if l.debit %}Dr {{ l.debit|bdt0 }}{% else %}Cr {{ l.credit|bdt0 }}{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</div></td>
+<td class="small">{{ v.created_by.get_full_name|default:v.created_by.username }}<div class="tiny muted">{{ v.created_at|timesince }} ago</div></td>
+<td class="n"><b>{{ v.total|bdt }}</b></td><td><a class="btn sm" href="{% url 'voucher_detail' v.pk %}">Open</a></td></tr>
+{% empty %}<tr><td colspan="7"><div class="empty"><i class="bi bi-check2-all"></i>All clear — nothing waiting.</div></td></tr>{% endfor %}</tbody></table></div></div>
+{% if rows %}<div class="form-actions"><button class="btn sage lg"><i class="bi bi-patch-check"></i>Approve selected</button></div>{% endif %}
+</form>
+{% endblock %}

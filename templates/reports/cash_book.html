@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}{% block crumb %}{{ title }}{% endblock %}
+{% block content %}
+{% include "partials/report_filters.html" %}
+<div class="report">{% include "partials/report_head.html" %}
+{% for a,data in books %}
+<h3 class="mt3 mb2" style="font-size:15px"><i class="bi {% if kind == 'cash' %}bi-wallet2{% else %}bi-bank2{% endif %}" style="color:var(--clay)"></i> {{ a.name }} {% if a.bank_account_no %}<span class="tiny muted">A/C {{ a.bank_account_no }}</span>{% endif %}</h3>
+<table class="tbl compact"><thead><tr><th>Date</th><th>Voucher</th><th>Particulars</th><th>Account</th><th>Cheque / Ref</th><th class="n">Receipt</th><th class="n">Payment</th><th class="n">Balance</th></tr></thead>
+<tbody><tr class="grp"><td colspan="7">Opening balance</td><td class="n">{{ data.opening|bdt }}</td></tr>
+{% for r in data.rows %}<tr><td class="nowrap">{{ r.line.voucher.date|date:"d M Y" }}</td><td><a class="vt" href="{% url 'voucher_detail' r.line.voucher.pk %}">{{ r.line.voucher.number }}</a></td><td class="small">{{ r.line.voucher.narration|truncatechars:50 }}</td><td class="small muted">{{ r.contra|truncatechars:34 }}</td><td class="small">{{ r.line.voucher.reference }}</td>
+<td class="n">{{ r.line.debit|blank_zero }}</td><td class="n">{{ r.line.credit|blank_zero }}</td><td class="n">{{ r.balance|bdt }}</td></tr>{% endfor %}</tbody>
+<tfoot><tr class="total"><td colspan="5">Closing balance</td><td class="n">{{ data.total_dr|bdt }}</td><td class="n">{{ data.total_cr|bdt }}</td><td class="n">{{ data.closing|bdt }}</td></tr></tfoot></table>
+{% empty %}<div class="empty">No transactions.</div>{% endfor %}
+</div>
+{% endblock %}

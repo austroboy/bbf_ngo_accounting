@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Donors{% endblock %}{% block crumb %}Donors{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Donors &amp; partners</h1><p>Total grants received from each donor (all years).</p></div>
+<div class="tools"><a class="btn" href="{% url 'rpt_donors' %}"><i class="bi bi-file-earmark-bar-graph"></i>Donor statement</a>{% if can.masters %}<a class="btn primary" href="{% url 'donor_new' %}"><i class="bi bi-plus"></i>New donor</a>{% endif %}</div></div>
+<div class="grid g3">
+{% for d,amt,np in rows %}
+<div class="card">
+  <div class="flex"><span class="av" style="background:linear-gradient(135deg,{% cycle '#D88A62,#B55D37' '#8DB599,#5E8C6A' '#88A9C6,#4F7CA3' '#E1B866,#C98E22' '#D08EA0,#B05A6F' %})">{{ d.name|slice:":1" }}</span>
+    <div class="grow"><b>{{ d.name }}</b><div class="tiny muted">{{ d.get_type_display }} · {{ d.country }}</div></div>
+    {% if can.masters %}<a class="iconbtn" href="{% url 'donor_edit' d.pk %}"><i class="bi bi-pencil"></i></a>{% endif %}</div>
+  <div class="flex between mt2"><div><div class="tiny muted">Total received</div><b style="font-size:19px">৳ {{ amt|bdt0 }}</b></div><div class="right"><div class="tiny muted">Projects</div><b>{{ np }}</b></div></div>
+  {% if not d.active %}<span class="badge gray mt1">inactive</span>{% endif %}
+  <a class="btn sm mt2" href="{% url 'rpt_donors' %}?donor={{ d.pk }}&fy={{ current_fy.start.year }}">Statement →</a>
+</div>{% empty %}<div class="card empty">No donors yet.</div>{% endfor %}
+</div>
+{% endblock %}

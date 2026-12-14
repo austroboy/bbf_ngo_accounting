@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Budgets{% endblock %}{% block crumb %}Budget vs actual{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Budget vs actual</h1><p>FY {{ fy.label }}{% if proj %} · {{ proj }}{% endif %}. Red bars mean overspent — explain variances in donor reports.</p></div>
+<div class="tools">{% if can.masters %}<a class="btn primary" href="{% url 'budget_new' %}"><i class="bi bi-plus"></i>Add budget line</a>{% endif %}</div></div>
+<form class="filters"><div class="field"><label>Financial year</label><select class="inp" name="fy">{% for f in fys %}<option value="{{ f.start.year }}" {% if f.start.year == year %}selected{% endif %}>FY {{ f.label }}</option>{% endfor %}</select></div>
+<div class="field"><label>Project</label><select class="inp" name="project"><option value="">All (incl. core)</option>{% for p in projects %}<option value="{{ p.pk }}" {% if proj.pk == p.pk %}selected{% endif %}>{{ p.code }}</option>{% endfor %}</select></div>
+<button class="btn primary"><i class="bi bi-funnel"></i>Show</button></form>
+<div class="grid g3 mb2">
+  <div class="card kpi t-sky"><div class="lbl">Total budget</div><div class="val"><small>৳</small>{{ tb|bdt0 }}</div></div>
+  <div class="card kpi t-clay"><div class="lbl">Actual</div><div class="val"><small>৳</small>{{ ta|bdt0 }}</div><div class="foot">{{ ta|pct:tb }}% utilised</div></div>
+  <div class="card kpi t-sage"><div class="lbl">Remaining</div><div class="val"><small>৳</small>{{ rem|bdt0 }}</div></div>
+</div>
+<div class="card flush"><div class="tbl-wrap"><table class="tbl">
+<thead><tr><th>Project</th><th>Budget head</th><th class="n">Budget</th><th class="n">Actual</th><th class="n">Variance</th><th style="width:22%">Utilisation</th><th></th></tr></thead>
+<tbody>{% for r in rows %}<tr>
+<td>{% if r.budget.project %}<span class="tag">{{ r.budget.project.code }}</span>{% else %}<span class="tag">Core</span>{% endif %}</td>
+<td>{{ r.budget.account.code }} {{ r.budget.account.name }}<div class="tiny muted">{{ r.budget.note }}</div></td>
+<td class="n">{{ r.budget.amount|bdt0 }}</td><td class="n">{{ r.actual|bdt0 }}</td>
+<td class="n {% if r.variance < 0 %}neg{% endif %}">{{ r.variance|bdt0 }}</td>
+<td><div class="bar {% if r.pct > 100 %}over{% endif %}"><span style="width:{% if r.pct > 100 %}100{% else %}{{ r.pct|stringformat:'.1f' }}{% endif %}%"></span></div><div class="tiny muted">{{ r.pct|floatformat:1 }}%</div></td>
+<td>{% if can.masters %}<a class="iconbtn" href="{% url 'budget_edit' r.budget.pk %}"><i class="bi bi-pencil"></i></a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7"><div class="empty"><i class="bi bi-bullseye"></i>No budget for this year yet.</div></td></tr>{% endfor %}</tbody>
+<tfoot><tr class="total"><td colspan="2">Total</td><td class="n">{{ tb|bdt0 }}</td><td class="n">{{ ta|bdt0 }}</td><td class="n"></td><td colspan="2"></td></tr></tfoot></table></div></div>
+{% endblock %}

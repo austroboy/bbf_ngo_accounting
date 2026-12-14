@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ v.number }}{% endblock %}{% block crumb %}Voucher {{ v.number }}{% endblock %}
+{% block content %}
+<div class="ph no-print"><div><h1>{{ v.get_type_display }} voucher <span class="vt" style="font-size:20px">{{ v.number }}</span></h1>
+<p><span class="badge {{ v.status_class }}">{{ v.get_status_display }}</span> · Source: {{ v.get_source_display }}</p></div>
+<div class="tools">
+  <button class="btn" onclick="window.print()"><i class="bi bi-printer"></i>Print voucher</button>
+  {% if can_edit %}<a class="btn" href="{% url 'voucher_edit' v.pk %}"><i class="bi bi-pencil"></i>Edit</a>
+  <form method="post" action="{% url 'voucher_delete' v.pk %}">{% csrf_token %}<button class="btn danger" onclick="return confirm('Delete this pending voucher?')"><i class="bi bi-trash"></i>Delete</button></form>{% endif %}
+  {% if can.approve and v.status == 'PENDING' %}<form method="post" action="{% url 'voucher_approve' v.pk %}">{% csrf_token %}<button class="btn sage"><i class="bi bi-patch-check"></i>Approve &amp; post</button></form>{% endif %}
+  {% if can.approve and v.status == 'APPROVED' and v.source != 'PAYROLL' %}<button class="btn danger" onclick="document.getElementById('voidBox').classList.toggle('hidden')"><i class="bi bi-x-octagon"></i>Void</button>{% endif %}
+</div></div>
+{% if v.status == 'VOID' %}<div class="note bad mb2"><i class="bi bi-x-octagon"></i><div><b>Voided</b> by {{ v.voided_by }} on {{ v.voided_at|date:"d M Y h:i A" }} — {{ v.void_reason }}. It no longer affects any report.</div></div>{% endif %}
+<form method="post" action="{% url 'voucher_void' v.pk %}" id="voidBox" class="card hidden mb2 no-print" style="border-color:#EBC8D1">{% csrf_token %}
+  <p class="small mt0">Accounting rule: posted vouchers are never deleted. Voiding keeps the record (with your name and reason) and removes its effect from the books. Then enter the correct voucher.</p>
+  <div class="flex"><input class="inp" name="reason" placeholder="Reason for voiding (required)" required><button class="btn danger">Confirm void</button></div>
+</form>
+<div class="grid g-73">
+<div class="report">
+  <div class="report-head" style="text-align:left;display:flex;justify-content:space-between;align-items:flex-start">
+    <div><div class="org">{{ org.name }}</div><div class="addr">{{ org.address }}</div></div>
+    <div class="right"><h2 style="margin:0;text-transform:uppercase;letter-spacing:.06em">{{ v.get_type_display }} Voucher</h2><div class="vt" style="font-size:15px">{{ v.number }}</div><div class="small">Date: <b>{{ v.date|date:"d F Y" }}</b></div></div>
+  </div>
+  <div class="grid g2 small mb2" style="gap:6px 24px">
+    {% if v.party %}<div><span class="muted">{% if v.type == 'RV' %}Received from{% else %}Paid to{% endif %}:</span> <b>{{ v.party }}</b></div>{% endif %}
+    {% if v.payment_mode != 'NA' %}<div><span class="muted">Mode:</span> <b>{{ v.get_payment_mode_display }}</b>{% if v.reference %} · {{ v.reference }}{% endif %}</div>{% endif %}
+    {% if v.project %}<div><span class="muted">Project:</span> <b>{{ v.project }}</b></div>{% endif %}
+    {% if v.donor %}<div><span class="muted">Donor:</span> <b>{{ v.donor }}</b></div>{% endif %}
+    <div><span class="muted">Fund:</span> <b>{{ v.get_fund_type_display }}</b></div>
+  </div>
+  <table class="tbl">
+    <thead><tr><th>Account</th><th>Particulars</th><th>Project</th><th class="n">Debit (৳)</th><th class="n">Credit (৳)</th></tr></thead>
+    <tbody>{% for l in lines %}<tr><td><b>{{ l.account.code }}</b> {{ l.account.name }}</td><td class="small">{{ l.description }}</td><td class="small">{{ l.project.code|default:"" }}</td><td class="n">{{ l.debit|blank_zero }}</td><td class="n">{{ l.credit|blank_zero }}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr class="total"><td colspan="3">Total</td><td class="n">{{ tot_d|bdt }}</td><td class="n">{{ tot_c|bdt }}</td></tr></tfoot>
+  </table>
+  <p class="small mt2"><b>In words:</b> {{ tot_d|amount_words }}</p>
+  {% if v.narration %}<p class="small"><b>Narration:</b> {{ v.narration }}</p>{% endif %}
+  <div class="sign-row"><div>Prepared by<br><b>{% if v.created_by %}{{ v.created_by.get_full_name|default:v.created_by.username }}{% endif %}</b></div><div>Checked / approved by<br><b>{% if v.approved_by %}{{ v.approved_by.get_full_name|default:v.approved_by.username }}{% endif %}</b></div><div>Received by / Authorised signatory</div></div>
+</div>
+<div class="no-print">
+  <div class="card"><div class="card-h"><h3>Trail</h3></div>
+    <div class="stat-line"><span>Entered by</span><b>{{ v.created_by.username }}</b></div>
+    <div class="stat-line"><span>Entered at</span><b>{{ v.created_at|date:"d M Y, h:i A" }}</b></div>
+    {% if v.updated_by %}<div class="stat-line"><span>Last edited by</span><b>{{ v.updated_by.username }}</b></div>{% endif %}
+    <div class="stat-line"><span>Approved by</span><b>{{ v.approved_by.username|default:"—" }}</b></div>
+    {% if v.approved_at %}<div class="stat-line"><span>Approved at</span><b>{{ v.approved_at|date:"d M Y, h:i A" }}</b></div>{% endif %}
+    {% if v.attachment %}<a class="btn soft mt2" href="{{ v.attachment.url }}" target="_blank"><i class="bi bi-paperclip"></i>Open attachment</a>{% endif %}
+  </div>
+  {% if history %}<div class="card mt2"><div class="card-h"><h3>Change history</h3></div>
+    {% for h in history %}<div class="list-row"><span class="badge gray">{{ h.get_action_display }}</span><div class="grow tiny">{{ h.username }} · {{ h.timestamp|date:"d M Y h:i A" }}</div></div>{% endfor %}</div>{% endif %}
+</div></div>
+{% endblock %}

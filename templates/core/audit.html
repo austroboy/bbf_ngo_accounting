@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Audit trail{% endblock %}{% block crumb %}Audit trail{% endblock %}
+{% block content %}
+<div class="ph"><div><h1>Audit trail</h1><p>Who did what, when, and exactly what changed. Records here cannot be edited or deleted.</p></div></div>
+<form class="filters" method="get">
+  <div class="field"><label>User</label><select name="user" class="inp"><option value="">Everyone</option>{% for u in users_list %}<option {% if request.GET.user == u %}selected{% endif %}>{{ u }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Action</label><select name="action" class="inp"><option value="">All</option>{% for k,v in actions %}<option value="{{ k }}" {% if request.GET.action == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="field"><label>From</label><input type="date" class="inp" name="from" value="{{ request.GET.from }}"></div>
+  <div class="field"><label>To</label><input type="date" class="inp" name="to" value="{{ request.GET.to }}"></div>
+  <div class="field grow"><label>Search</label><input class="inp" name="q" value="{{ request.GET.q }}" placeholder="voucher no., employee, record…"></div>
+  <button class="btn primary"><i class="bi bi-funnel"></i>Filter</button>
+</form>
+<div class="card flush"><div class="tbl-wrap"><table class="tbl">
+<thead><tr><th>When</th><th>User</th><th>Action</th><th>Record</th><th>Changes</th><th>IP</th></tr></thead>
+<tbody>{% for l in page %}<tr>
+<td class="nowrap small">{{ l.timestamp|date:"d M Y" }}<div class="tiny muted">{{ l.timestamp|date:"h:i:s A" }}</div></td>
+<td><b>{{ l.username }}</b></td>
+<td><span class="badge {% if l.action == 'create' or l.action == 'approve' or l.action == 'login' %}ok{% elif l.action == 'delete' or l.action == 'void' or l.action == 'login_failed' %}bad{% elif l.action == 'update' %}warn{% else %}gray{% endif %}">{{ l.get_action_display }}</span></td>
+<td><div class="small"><b>{{ l.object_repr }}</b></div><div class="tiny muted">{{ l.model_name }}</div></td>
+<td class="tiny" style="max-width:420px">{% for k,v in l.changes.items %}{% if forloop.counter <= 6 %}<div><b>{{ k }}</b>: {% if v.0 != None %}<span class="neg" style="text-decoration:line-through">{{ v.0|truncatechars:40 }}</span> → {% endif %}<span class="pos">{{ v.1|default_if_none:"∅"|truncatechars:40 }}</span></div>{% endif %}{% endfor %}{% if l.changes|length > 6 %}<span class="muted">+ {{ l.changes|length|add:"-6" }} more</span>{% endif %}</td>
+<td class="tiny muted">{{ l.ip_address }}</td>
+</tr>{% empty %}<tr><td colspan="6"><div class="empty"><i class="bi bi-shield"></i>No activity found.</div></td></tr>{% endfor %}</tbody></table></div></div>
+<div class="flex mt2">{% if page.has_previous %}<a class="btn sm" href="?{% qs page=page.previous_page_number %}">← Newer</a>{% endif %}<span class="small muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn sm" href="?{% qs page=page.next_page_number %}">Older →</a>{% endif %}</div>
+{% endblock %}
